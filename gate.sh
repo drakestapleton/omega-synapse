@@ -23,18 +23,18 @@ echo "=== [2/6] Compile Pure-OM-2 Synapse Toolchain (M1..M5) ==="
 OS="$(uname -s)"
 if [ "$OS" = "Darwin" ]; then
   OMC="${OMC:-$HOME/.local/bin/omc}"
-  for b in synapsec synapse_capsule synapse_m1_accordion synapse_megac synapse_slab_pack; do
+  for b in synapsec synapse_capsule synapse_m1_accordion synapse_megac synapse_slab_pack synapse_libcuda synapse_libcudart; do
     printf "target a64macos\n" | cat - "src/${b}.om" | "$OMC" > "build/${b}"
     chmod +x "build/${b}"
     codesign -s - -f "build/${b}" >/dev/null 2>&1
   done
-  echo "  PASS: built macOS native Mach-O binaries (synapsec, synapse_capsule, synapse_m1_accordion, synapse_megac, synapse_slab_pack)"
+  echo "  PASS: built macOS native Mach-O binaries (synapsec, synapse_capsule, synapse_m1_accordion, synapse_megac, synapse_slab_pack, synapse_libcuda, synapse_libcudart)"
 else
   OMC="${OMC:-$HOME/canon/omega-mv/seed/out/omc}"
   if [ ! -x "$OMC" ]; then
     OMC="$HOME/workspace/omega-mv/seed/out/omc"
   fi
-  for b in synapsec synapse_capsule synapse_m1_accordion synapse_megac synapse_slab_pack synapse_live synapse_serve synapse_gateway; do
+  for b in synapsec synapse_capsule synapse_m1_accordion synapse_megac synapse_slab_pack synapse_libcuda synapse_libcudart synapse_live synapse_serve synapse_gateway; do
     "$OMC" < "src/${b}.om" > "build/${b}.tmp"
     chmod +x "build/${b}.tmp"
     mv -f "build/${b}.tmp" "build/${b}"
@@ -48,6 +48,8 @@ echo "=== [3/6] Run synapsec + OMSC01 Capsule + M1..M4 Suites ==="
 ./build/synapse_m1_accordion
 ./build/synapse_megac
 ./build/synapse_slab_pack
+./build/synapse_libcuda
+./build/synapse_libcudart
 
 echo "=== [4/6] Bit-Exact Parity Check ==="
 if [ -f ../omega-crystal-1p/build/gtrain4sp_live.sass.bin ]; then

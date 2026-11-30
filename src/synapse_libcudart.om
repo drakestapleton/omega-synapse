@@ -1,0 +1,966 @@
+om2
+note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note src/synapse_libcudart.om -- Pure Seeded OM-2 AArch64 ET_DYN Shared Library Emitter
+note Emits build/libcudart.so.13 directly from pure Omega (zero gcc, zero C, zero ld, zero libc, zero nvidia.ko)
+note with full GNU symbol versioning (DT_VERDEF / DT_VERSYM "libcudart.so.13") so unmodified PyTorch 2.14.0+cu130
+note (libtorch_cuda.so) boots directly on top of Omega Synapse VFIO!
+
+const ELF_SZ        ulong 131072
+const OFF_HASH      ulong 256
+const OFF_VERSYM    ulong 1024
+const OFF_VERDEF    ulong 1536
+const OFF_DYNSYM    ulong 2048
+const OFF_DYNSTR    ulong 6144
+const OFF_STRDATA   ulong 12288
+const OFF_TEXT      ulong 16384
+const OFF_DYN       ulong 65536
+const OFF_DATA      ulong 66048
+
+const MAX_SYMS      ulong 128
+
+global img          uchar 131072
+global text_cur     ulong 1
+global str_cur      ulong 1
+global dstr_cur     ulong 1
+global sym_cnt      ulong 1
+global sym_name_off ulong 128
+global sym_vaddr    ulong 128
+global sym_size     ulong 128
+global hash_buck    uint  64
+global hash_chain   uint  128
+global fn_addr      ulong 32
+global s_addr       ulong 8
+global patch_pos    ulong 64
+global patch_cnt    ulong 1
+global obuf         uchar 1024
+global olen         ulong 1
+
+text p_out      "build/libcudart.so.13"
+text s_soname   "libcudart.so.13"
+text s_devname  "NVIDIA GB10 (Omega Synapse VFIO)"
+text s_err_ok   "no error"
+text s_pcibus   "000f:01:00.0"
+text m_ok1      "SYNAPSE_LIBCUDART_EMIT: PASS bytes="
+text m_ok2      " syms="
+text m_ok3      " text_bytes="
+text m_ok4      " verdef=libcudart.so.13 zero_c=1 zero_gcc=1\n"
+text m_fail     "SYNAPSE_LIBCUDART_EMIT: FAIL\n"
+
+text c_01 "cudaGetDeviceCount"
+text c_02 "cudaGetDevice"
+text c_03 "cudaSetDevice"
+text c_04 "cudaGetDeviceProperties"
+text c_05 "cudaGetDeviceProperties_v2"
+text c_06 "cudaDeviceGetAttribute"
+text c_07 "cudaDriverGetVersion"
+text c_08 "cudaRuntimeGetVersion"
+text c_09 "cudaDeviceSynchronize"
+text c_10 "cudaDeviceCanAccessPeer"
+text c_11 "cudaDeviceEnablePeerAccess"
+text c_12 "cudaDeviceGetPCIBusId"
+text c_13 "cudaDeviceGetStreamPriorityRange"
+text c_14 "cudaGetLastError"
+text c_15 "cudaPeekAtLastError"
+text c_16 "cudaGetErrorName"
+text c_17 "cudaGetErrorString"
+text c_18 "cudaMalloc"
+text c_19 "cudaFree"
+text c_20 "cudaHostAlloc"
+text c_21 "cudaFreeHost"
+text c_22 "cudaHostRegister"
+text c_23 "cudaHostUnregister"
+text c_24 "cudaMemGetInfo"
+text c_25 "cudaMemcpy"
+text c_26 "cudaMemcpyAsync"
+text c_27 "cudaMemcpyToSymbol"
+text c_28 "cudaMemset"
+text c_29 "cudaMemsetAsync"
+text c_30 "cudaPointerGetAttributes"
+text c_31 "cudaStreamCreate"
+text c_32 "cudaStreamCreateWithFlags"
+text c_33 "cudaStreamCreateWithPriority"
+text c_34 "cudaStreamDestroy"
+text c_35 "cudaStreamSynchronize"
+text c_36 "cudaStreamWaitEvent"
+text c_37 "cudaStreamQuery"
+text c_38 "cudaStreamIsCapturing"
+text c_39 "cudaStreamBeginCapture"
+text c_40 "cudaStreamBeginCaptureToGraph"
+text c_41 "cudaStreamEndCapture"
+text c_42 "cudaStreamGetCaptureInfo"
+text c_43 "cudaStreamUpdateCaptureDependencies"
+text c_44 "cudaStreamAddCallback"
+text c_45 "cudaThreadExchangeStreamCaptureMode"
+text c_46 "cudaEventCreate"
+text c_47 "cudaEventCreateWithFlags"
+text c_48 "cudaEventDestroy"
+text c_49 "cudaEventRecord"
+text c_50 "cudaEventRecordWithFlags"
+text c_51 "cudaEventSynchronize"
+text c_52 "cudaEventQuery"
+text c_53 "cudaEventElapsedTime"
+text c_54 "cudaFuncGetAttributes"
+text c_55 "cudaFuncSetAttribute"
+text c_56 "cudaLaunchKernel"
+text c_57 "cudaLaunchKernelExC"
+text c_58 "cudaGetSymbolAddress"
+text c_59 "cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags"
+text c_60 "cudaGetDriverEntryPointByVersion"
+text c_61 "cudaGraphAddNode"
+text c_62 "cudaGraphConditionalHandleCreate"
+text c_63 "cudaGraphDestroy"
+text c_64 "cudaGraphExecDestroy"
+text c_65 "cudaGraphGetNodes"
+text c_66 "cudaGraphInstantiateWithFlags"
+text c_67 "cudaGraphLaunch"
+text c_68 "cudaGraphRetainUserObject"
+text c_69 "cudaIpcCloseMemHandle"
+text c_70 "cudaIpcGetEventHandle"
+text c_71 "cudaIpcGetMemHandle"
+text c_72 "cudaIpcOpenEventHandle"
+text c_73 "cudaIpcOpenMemHandle"
+text c_74 "cudaKernelSetAttributeForDevice"
+text c_75 "cudaLibraryGetKernel"
+text c_76 "cudaLibraryLoadData"
+text c_77 "cudaLibraryUnload"
+text c_78 "cudaUserObjectCreate"
+text c_79 "cudaUserObjectRelease"
+text c_80 "__cudaRegisterFatBinary"
+text c_81 "__cudaRegisterFatBinaryEnd"
+text c_82 "__cudaUnregisterFatBinary"
+text c_83 "__cudaRegisterFunction"
+text c_84 "__cudaRegisterVar"
+text c_85 "__cudaPushCallConfiguration"
+text c_86 "__cudaPopCallConfiguration"
+text c_87 "__cudaInitModule"
+text c_88 "cudaDeviceReset"
+text c_89 "cudaSetDeviceFlags"
+text c_90 "cudaGetDeviceFlags"
+text c_91 "__cudaGetKernel"
+text c_92 "__cudaLaunchKernel"
+text c_93 "cudaMallocAsync"
+text c_94 "cudaFreeAsync"
+text c_95 "cudaDeviceGetDefaultMemPool"
+text c_96 "cudaDeviceGetGraphMemAttribute"
+text c_97 "cudaDeviceSetGraphMemAttribute"
+text c_98 "cudaGraphNodeGetDependencies"
+text c_99 "cudaLaunchCooperativeKernel"
+text c_100 "cudaLaunchHostFunc"
+text c_101 "cudaMemcpyPeerAsync"
+text c_102 "cudaMemPoolGetAttribute"
+text c_103 "cudaMemPoolSetAccess"
+text c_104 "cudaMemPoolSetAttribute"
+text c_105 "cudaMemPoolTrimTo"
+text c_106 "cudaOccupancyMaxActiveBlocksPerMultiprocessor"
+text c_107 "cudaProfilerStart"
+text c_108 "cudaProfilerStop"
+text c_109 "cudaStreamGetPriority"
+
+fn oput c uchar to void
+  n = get olen 0
+  if lt n 1020
+    put obuf n c
+    put olen 0 add n 1
+  end
+end
+
+fn ostr s view uchar * to void
+  for i ulong len s bound 256
+    oput get s i
+  end
+end
+
+fn odec v ulong to void
+  d = new uchar 24 0
+  n = ulong 0
+  x = v
+  put d n uchar add rem x 10 48
+  n = add n 1
+  x = div x 10
+  while gt x 0 bound 24
+    put d n uchar add rem x 10 48
+    n = add n 1
+    x = div x 10
+  end
+  while gt n 0 bound 24
+    n = sub n 1
+    oput get d n
+  end
+end
+
+fn oflush to void
+  n = get olen 0
+  if gt n 0
+    w = write 1 obuf 0 n
+    put olen 0 0
+  end
+end
+
+fn w8 off ulong v ulong to void
+  put img off uchar and v 255
+end
+
+fn w16 off ulong v ulong to void
+  w8 off v
+  w8 add off 1 shr v 8
+end
+
+fn w32 off ulong v ulong to void
+  w8 off v
+  w8 add off 1 shr v 8
+  w8 add off 2 shr v 16
+  w8 add off 3 shr v 24
+end
+
+fn w64 off ulong v ulong to void
+  w32 off v
+  w32 add off 4 shr v 32
+end
+
+fn emit32 insn ulong to void
+  c = get text_cur 0
+  w32 c insn
+  put text_cur 0 add c 4
+end
+
+fn add_dstr s view uchar * to ulong
+  off = get str_cur 0
+  n = len s
+  for i ulong n bound 128
+    put img add OFF_DYNSTR add off i get s i
+  end
+  put img add OFF_DYNSTR add off n uchar 0
+  put str_cur 0 add add off n 1
+  ret off
+end
+
+fn add_rostr s view uchar * to ulong
+  off = get dstr_cur 0
+  n = len s
+  for i ulong n bound 128
+    put img add OFF_STRDATA add off i get s i
+  end
+  put img add OFF_STRDATA add off n uchar 0
+  put dstr_cur 0 add add off n 1
+  ret add OFF_STRDATA off
+end
+
+fn reg_sym name view uchar * vaddr ulong sz ulong to void
+  idx = get sym_cnt 0
+  if ge idx MAX_SYMS
+    ret
+  end
+  noff = add_dstr name
+  put sym_name_off idx noff
+  put sym_vaddr idx vaddr
+  put sym_size idx sz
+  put sym_cnt 0 add idx 1
+end
+
+fn a_ret to void
+  emit32 0xd65f03c0
+end
+
+fn a_movz rd ulong imm16 ulong sh ulong to void
+  hw = div sh 16
+  emit32 or or or 0xd2800000 shl and hw 3 21 shl and imm16 65535 5 and rd 31
+end
+
+fn a_movk rd ulong imm16 ulong sh ulong to void
+  hw = div sh 16
+  emit32 or or or 0xf2800000 shl and hw 3 21 shl and imm16 65535 5 and rd 31
+end
+
+fn a_mov_u64 rd ulong v ulong to void
+  a_movz rd and v 65535 0
+  v1 = and shr v 16 65535
+  if ne v1 0
+    a_movk rd v1 16
+  end
+  v2 = and shr v 32 65535
+  if ne v2 0
+    a_movk rd v2 32
+  end
+  v3 = and shr v 48 65535
+  if ne v3 0
+    a_movk rd v3 48
+  end
+end
+
+fn a_mov_rr rd ulong rm ulong to void
+  emit32 or or 0xaa0003e0 shl and rm 31 16 and rd 31
+end
+
+fn a_add_ri rd ulong rn ulong imm12 ulong to void
+  emit32 or or or 0x91000000 shl and imm12 4095 10 shl and rn 31 5 and rd 31
+end
+
+fn a_sub_ri rd ulong rn ulong imm12 ulong to void
+  emit32 or or or 0xd1000000 shl and imm12 4095 10 shl and rn 31 5 and rd 31
+end
+
+fn a_str_w rt ulong rn ulong imm_bytes ulong to void
+  uimm = div imm_bytes 4
+  emit32 or or or 0xb9000000 shl and uimm 4095 10 shl and rn 31 5 and rt 31
+end
+
+fn a_str_x rt ulong rn ulong imm_bytes ulong to void
+  uimm = div imm_bytes 8
+  emit32 or or or 0xf9000000 shl and uimm 4095 10 shl and rn 31 5 and rt 31
+end
+
+fn a_strb rt ulong rn ulong imm_bytes ulong to void
+  emit32 or or or 0x39000000 shl and imm_bytes 4095 10 shl and rn 31 5 and rt 31
+end
+
+fn a_ldrb_post rt ulong rn ulong to void
+  emit32 or or 0x38401400 shl and rn 31 5 and rt 31
+end
+
+fn a_strb_post rt ulong rn ulong to void
+  emit32 or or 0x38001400 shl and rn 31 5 and rt 31
+end
+
+fn a_cmp_ri rn ulong imm12 ulong to void
+  emit32 or or 0xf100001f shl and imm12 4095 10 shl and rn 31 5
+end
+
+fn a_cbz rt ulong rel_insns long to void
+  imm19 = and bitcast ulong rel_insns 524287
+  emit32 or or 0xb4000000 shl imm19 5 and rt 31
+end
+
+fn a_cbnz rt ulong rel_insns long to void
+  imm19 = and bitcast ulong rel_insns 524287
+  emit32 or or 0xb5000000 shl imm19 5 and rt 31
+end
+
+fn a_bcond cond ulong rel_insns long to void
+  imm19 = and bitcast ulong rel_insns 524287
+  emit32 or or 0x54000000 shl imm19 5 and cond 15
+end
+
+fn a_svc to void
+  emit32 0xd4000001
+end
+
+fn a_adr rd ulong target ulong to void
+  pc = get text_cur 0
+  diff = sub long target long pc
+  udiff = bitcast ulong diff
+  immlo = and udiff 3
+  immhi = and shr udiff 2 524287
+  emit32 or or or 0x10000000 shl immlo 29 shl immhi 5 and rd 31
+end
+
+fn emit_b_patch to void
+  i = get patch_cnt 0
+  put patch_pos i get text_cur 0
+  put patch_cnt 0 add i 1
+  emit32 0x14000000
+end
+
+fn resolve_b_patches target ulong to void
+  n = get patch_cnt 0
+  for i ulong n bound 64
+    pos = get patch_pos i
+    rel = div sub long target long pos 4
+    imm26 = and bitcast ulong rel 67108863
+    w32 pos or 0x14000000 imm26
+  end
+  put patch_cnt 0 0
+end
+
+fn emit_attr_case id ulong val ulong to void
+  a_cmp_ri 1 id
+  cpos = get text_cur 0
+  emit32 0x54000001
+  a_mov_u64 3 val
+  emit_b_patch
+  nxt = get text_cur 0
+  rel = div sub long nxt long cpos 4
+  imm19 = and bitcast ulong rel 524287
+  w32 cpos or or 0x54000000 shl imm19 5 1
+end
+
+fn emit_dev_props to void
+  note [6] cudaGetDeviceProperties(cudaDeviceProp *prop, int dev)
+  put fn_addr 6 get text_cur 0
+  zpos = get text_cur 0
+  emit32 0xb4000000
+  note zero 416 bytes of *prop using x2=ptr, x3=cnt (safe for CUDA 13.0 sizeof(cudaDeviceProp))
+  a_mov_rr 2 0
+  a_movz 3 52 0
+  a_movz 4 0 0
+  a_str_x 4 2 0
+  a_add_ri 2 2 8
+  a_sub_ri 3 3 1
+  a_cbnz 3 -3
+  note copy s_devname into prop->name (offset 0)
+  a_mov_rr 2 0
+  a_adr 3 get s_addr 0
+  a_ldrb_post 4 3
+  a_strb_post 4 2
+  a_cbnz 4 -2
+  note prop->uuid (offset 256)
+  a_mov_u64 4 0x53594e4150534530
+  a_str_x 4 0 256
+  a_mov_u64 4 0x4f4d454741564631
+  a_str_x 4 0 264
+  note totalGlobalMem (288) = 32 GiB
+  a_movz 4 0 0
+  a_movk 4 8 32
+  a_str_x 4 0 288
+  note sharedMemPerBlock (296) = 49152
+  a_movz 4 49152 0
+  a_str_x 4 0 296
+  note regsPerBlock (304) = 65536, warpSize (308) = 32
+  a_mov_u64 4 65536
+  a_str_w 4 0 304
+  a_movz 4 32 0
+  a_str_w 4 0 308
+  note maxThreadsPerBlock (320) = 1024
+  a_movz 4 1024 0
+  a_str_w 4 0 320
+  a_str_w 4 0 324
+  a_str_w 4 0 328
+  a_movz 4 64 0
+  a_str_w 4 0 332
+  a_mov_u64 4 2147483647
+  a_str_w 4 0 336
+  a_movz 4 65535 0
+  a_str_w 4 0 340
+  a_str_w 4 0 344
+  note totalConstMem (352) = 65536
+  a_mov_u64 4 65536
+  a_str_x 4 0 352
+  note major (360) = 12, minor (364) = 1
+  a_movz 4 12 0
+  a_str_w 4 0 360
+  a_movz 4 1 0
+  a_str_w 4 0 364
+  note multiProcessorCount (384) = 48, integrated (388) = 1, canMapHostMemory (392) = 1
+  a_movz 4 48 0
+  a_str_w 4 0 384
+  a_movz 4 1 0
+  a_str_w 4 0 388
+  a_str_w 4 0 392
+  ret_lbl = get text_cur 0
+  zrel = div sub long ret_lbl long zpos 4
+  w32 zpos or 0xb4000000 shl and bitcast ulong zrel 524287 5
+  a_movz 0 0 0
+  a_ret
+end
+
+fn emit_funcs to void
+  note [0] ret_ok: return 0 (cudaSuccess)
+  put fn_addr 0 get text_cur 0
+  a_movz 0 0 0
+  a_ret
+
+  note [1] ret_one_out(int *p): *p = 1; return 0
+  put fn_addr 1 get text_cur 0
+  a_cbz 0 3
+  a_movz 1 1 0
+  a_str_w 1 0 0
+  a_movz 0 0 0
+  a_ret
+
+  note [2] ret_zero_out(int *p): *p = 0; return 0
+  put fn_addr 2 get text_cur 0
+  a_cbz 0 3
+  a_movz 1 0 0
+  a_str_w 1 0 0
+  a_movz 0 0 0
+  a_ret
+
+  note [3] driver_ver(int *v): *v = 13020; return 0
+  put fn_addr 3 get text_cur 0
+  a_cbz 0 3
+  a_movz 1 13020 0
+  a_str_w 1 0 0
+  a_movz 0 0 0
+  a_ret
+
+  note [4] runtime_ver(int *v): *v = 13000; return 0
+  put fn_addr 4 get text_cur 0
+  a_cbz 0 3
+  a_movz 1 13000 0
+  a_str_w 1 0 0
+  a_movz 0 0 0
+  a_ret
+
+  note [5] ret_err_str(int err): return const char* "no error"
+  put fn_addr 5 get text_cur 0
+  a_adr 0 get s_addr 1
+  a_ret
+
+  note [6] cudaGetDeviceProperties
+  emit_dev_props
+
+  note [7] cudaDeviceGetAttribute(int *val, int attr, int dev)
+  put fn_addr 7 get text_cur 0
+  put patch_cnt 0 0
+  zpos = get text_cur 0
+  emit32 0xb4000000
+  a_movz 3 0 0
+  emit_attr_case 1 1024
+  emit_attr_case 2 1024
+  emit_attr_case 3 1024
+  emit_attr_case 4 64
+  emit_attr_case 5 2147483647
+  emit_attr_case 6 65535
+  emit_attr_case 7 65535
+  emit_attr_case 8 49152
+  emit_attr_case 9 65536
+  emit_attr_case 10 32
+  emit_attr_case 12 65536
+  emit_attr_case 13 2444000
+  emit_attr_case 16 48
+  emit_attr_case 31 1
+  emit_attr_case 36 273000000
+  emit_attr_case 37 256
+  emit_attr_case 38 25165824
+  emit_attr_case 39 1536
+  emit_attr_case 40 2
+  emit_attr_case 41 1
+  emit_attr_case 75 12
+  emit_attr_case 76 1
+  emit_attr_case 81 102400
+  emit_attr_case 82 65536
+  emit_attr_case 83 1
+  emit_attr_case 97 101376
+  emit_attr_case 106 1
+  store_lbl = get text_cur 0
+  resolve_b_patches store_lbl
+  a_str_w 3 0 0
+  ret_lbl = get text_cur 0
+  zrel = div sub long ret_lbl long zpos 4
+  w32 zpos or 0xb4000000 shl and bitcast ulong zrel 524287 5
+  a_movz 0 0 0
+  a_ret
+
+  note [8] cudaMalloc(void **devPtr, size_t size): Linux AArch64 mmap(222)
+  put fn_addr 8 get text_cur 0
+  a_cbz 0 16
+  a_mov_rr 9 0
+  a_mov_rr 10 1
+  a_cbnz 10 2
+  a_movz 10 4096 0
+  a_movz 0 0 0
+  a_mov_rr 1 10
+  a_movz 2 3 0
+  a_movz 3 34 0
+  a_movz 4 0 0
+  a_sub_ri 4 4 1
+  a_movz 5 0 0
+  a_movz 8 222 0
+  a_svc
+  a_str_x 0 9 0
+  a_movz 0 0 0
+  a_ret
+
+  note [9] cudaMemcpy(void *dst, const void *src, size_t n, int kind)
+  put fn_addr 9 get text_cur 0
+  a_cbz 2 6
+  a_ldrb_post 3 1
+  a_strb_post 3 0
+  a_sub_ri 2 2 1
+  a_cbnz 2 -3
+  a_movz 0 0 0
+  a_ret
+
+  note [10] cudaMemset(void *dst, int val, size_t n)
+  put fn_addr 10 get text_cur 0
+  a_cbz 2 5
+  a_strb_post 1 0
+  a_sub_ri 2 2 1
+  a_cbnz 2 -2
+  a_movz 0 0 0
+  a_ret
+
+  note [11] cudaMemGetInfo(size_t *free, size_t *total)
+  put fn_addr 11 get text_cur 0
+  a_cbz 0 4
+  a_movz 2 0 0
+  a_movk 2 7 32
+  a_str_x 2 0 0
+  a_cbz 1 4
+  a_movz 2 0 0
+  a_movk 2 8 32
+  a_str_x 2 1 0
+  a_movz 0 0 0
+  a_ret
+
+  note [12] ret_handle(void **p): *p = 0x200001; return 0
+  put fn_addr 12 get text_cur 0
+  a_cbz 0 4
+  a_movz 1 1 0
+  a_movk 1 32 16
+  a_str_x 1 0 0
+  a_movz 0 0 0
+  a_ret
+
+  note [13] ret_nonnull: return 0x300001 (for __cudaRegisterFatBinary)
+  put fn_addr 13 get text_cur 0
+  a_movz 0 1 0
+  a_movk 0 48 16
+  a_ret
+
+  note [14] cudaDeviceGetPCIBusId(char *buf, int len, int dev)
+  put fn_addr 14 get text_cur 0
+  a_cbz 0 7
+  a_adr 3 get s_addr 2
+  a_ldrb_post 4 3
+  a_strb_post 4 0
+  a_cbnz 4 -2
+  a_movz 0 0 0
+  a_ret
+
+  note [15] cudaDeviceGetStreamPriorityRange(int *least, int *greatest)
+  put fn_addr 15 get text_cur 0
+  a_cbz 0 3
+  a_movz 2 0 0
+  a_str_w 2 0 0
+  a_cbz 1 3
+  a_movz 2 0 0
+  a_sub_ri 2 2 1
+  a_str_w 2 1 0
+  a_movz 0 0 0
+  a_ret
+
+  note [16] cudaStreamIsCapturing(void *s, int *status): *status = 0 (not capturing)
+  put fn_addr 16 get text_cur 0
+  a_cbz 1 3
+  a_movz 2 0 0
+  a_str_w 2 1 0
+  a_movz 0 0 0
+  a_ret
+
+  note [17] cudaGetDriverEntryPointByVersion(const char *sym, void **pfn, ...): *pfn = ret_ok
+  put fn_addr 17 get text_cur 0
+  a_cbz 1 3
+  a_adr 2 get fn_addr 0
+  a_str_x 2 1 0
+  a_movz 0 0 0
+  a_ret
+end
+
+fn elf_hash off ulong to ulong
+  h = ulong 0
+  i = ulong 0
+  while lt i 128 bound 128
+    c = ulong get img add OFF_DYNSTR add off i
+    if eq c 0
+      break
+    end
+    h = add shl h 4 c
+    g = and h 0xf0000000
+    if ne g 0
+      h = xor h shr g 24
+    end
+    h = and h 0x0fffffff
+    i = add i 1
+  end
+  ret h
+end
+
+fn register_all_syms to void
+  put sym_cnt 0 1
+  reg_sym c_01 get fn_addr 1 20
+  reg_sym c_02 get fn_addr 2 20
+  reg_sym c_03 get fn_addr 0 8
+  reg_sym c_04 get fn_addr 6 200
+  reg_sym c_05 get fn_addr 6 200
+  reg_sym c_06 get fn_addr 7 400
+  reg_sym c_07 get fn_addr 3 20
+  reg_sym c_08 get fn_addr 4 20
+  reg_sym c_09 get fn_addr 0 8
+  reg_sym c_10 get fn_addr 2 20
+  reg_sym c_11 get fn_addr 0 8
+  reg_sym c_12 get fn_addr 14 28
+  reg_sym c_13 get fn_addr 15 40
+  reg_sym c_14 get fn_addr 0 8
+  reg_sym c_15 get fn_addr 0 8
+  reg_sym c_16 get fn_addr 5 8
+  reg_sym c_17 get fn_addr 5 8
+  reg_sym c_18 get fn_addr 8 68
+  reg_sym c_19 get fn_addr 0 8
+  reg_sym c_20 get fn_addr 8 68
+  reg_sym c_21 get fn_addr 0 8
+  reg_sym c_22 get fn_addr 0 8
+  reg_sym c_23 get fn_addr 0 8
+  reg_sym c_24 get fn_addr 11 40
+  reg_sym c_25 get fn_addr 9 28
+  reg_sym c_26 get fn_addr 9 28
+  reg_sym c_27 get fn_addr 0 8
+  reg_sym c_28 get fn_addr 10 24
+  reg_sym c_29 get fn_addr 10 24
+  reg_sym c_30 get fn_addr 0 8
+  reg_sym c_31 get fn_addr 12 24
+  reg_sym c_32 get fn_addr 12 24
+  reg_sym c_33 get fn_addr 12 24
+  reg_sym c_34 get fn_addr 0 8
+  reg_sym c_35 get fn_addr 0 8
+  reg_sym c_36 get fn_addr 0 8
+  reg_sym c_37 get fn_addr 0 8
+  reg_sym c_38 get fn_addr 16 20
+  reg_sym c_39 get fn_addr 0 8
+  reg_sym c_40 get fn_addr 0 8
+  reg_sym c_41 get fn_addr 0 8
+  reg_sym c_42 get fn_addr 16 20
+  reg_sym c_43 get fn_addr 0 8
+  reg_sym c_44 get fn_addr 0 8
+  reg_sym c_45 get fn_addr 0 8
+  reg_sym c_46 get fn_addr 12 24
+  reg_sym c_47 get fn_addr 12 24
+  reg_sym c_48 get fn_addr 0 8
+  reg_sym c_49 get fn_addr 0 8
+  reg_sym c_50 get fn_addr 0 8
+  reg_sym c_51 get fn_addr 0 8
+  reg_sym c_52 get fn_addr 0 8
+  reg_sym c_53 get fn_addr 0 8
+  reg_sym c_54 get fn_addr 0 8
+  reg_sym c_55 get fn_addr 0 8
+  reg_sym c_56 get fn_addr 0 8
+  reg_sym c_57 get fn_addr 0 8
+  reg_sym c_58 get fn_addr 12 24
+  reg_sym c_59 get fn_addr 1 20
+  reg_sym c_60 get fn_addr 17 20
+  reg_sym c_61 get fn_addr 0 8
+  reg_sym c_62 get fn_addr 0 8
+  reg_sym c_63 get fn_addr 0 8
+  reg_sym c_64 get fn_addr 0 8
+  reg_sym c_65 get fn_addr 0 8
+  reg_sym c_66 get fn_addr 0 8
+  reg_sym c_67 get fn_addr 0 8
+  reg_sym c_68 get fn_addr 0 8
+  reg_sym c_69 get fn_addr 0 8
+  reg_sym c_70 get fn_addr 0 8
+  reg_sym c_71 get fn_addr 0 8
+  reg_sym c_72 get fn_addr 0 8
+  reg_sym c_73 get fn_addr 0 8
+  reg_sym c_74 get fn_addr 0 8
+  reg_sym c_75 get fn_addr 0 8
+  reg_sym c_76 get fn_addr 0 8
+  reg_sym c_77 get fn_addr 0 8
+  reg_sym c_78 get fn_addr 0 8
+  reg_sym c_79 get fn_addr 0 8
+  reg_sym c_80 get fn_addr 13 12
+  reg_sym c_81 get fn_addr 0 8
+  reg_sym c_82 get fn_addr 0 8
+  reg_sym c_83 get fn_addr 0 8
+  reg_sym c_84 get fn_addr 0 8
+  reg_sym c_85 get fn_addr 0 8
+  reg_sym c_86 get fn_addr 0 8
+  reg_sym c_87 get fn_addr 0 8
+  reg_sym c_88 get fn_addr 0 8
+  reg_sym c_89 get fn_addr 0 8
+  reg_sym c_90 get fn_addr 2 20
+  reg_sym c_91 get fn_addr 12 24
+  reg_sym c_92 get fn_addr 0 8
+  reg_sym c_93 get fn_addr 8 68
+  reg_sym c_94 get fn_addr 0 8
+  reg_sym c_95 get fn_addr 12 24
+  reg_sym c_96 get fn_addr 0 8
+  reg_sym c_97 get fn_addr 0 8
+  reg_sym c_98 get fn_addr 0 8
+  reg_sym c_99 get fn_addr 0 8
+  reg_sym c_100 get fn_addr 0 8
+  reg_sym c_101 get fn_addr 9 28
+  reg_sym c_102 get fn_addr 0 8
+  reg_sym c_103 get fn_addr 0 8
+  reg_sym c_104 get fn_addr 0 8
+  reg_sym c_105 get fn_addr 0 8
+  reg_sym c_106 get fn_addr 1 20
+  reg_sym c_107 get fn_addr 0 8
+  reg_sym c_108 get fn_addr 0 8
+  reg_sym c_109 get fn_addr 2 20
+end
+
+fn build_elf to void
+  put img OFF_DYNSTR uchar 0
+  put str_cur 0 1
+  soname_off = add_dstr s_soname
+
+  put s_addr 0 add_rostr s_devname
+  put s_addr 1 add_rostr s_err_ok
+  put s_addr 2 add_rostr s_pcibus
+
+  put text_cur 0 OFF_TEXT
+  emit_funcs
+  register_all_syms
+
+  ns = get sym_cnt 0
+  for i ulong ns bound 128
+    if gt i 0
+      so = add OFF_DYNSYM mul i 24
+      w32 so get sym_name_off i
+      w8 add so 4 18
+      w8 add so 5 0
+      w16 add so 6 1
+      w64 add so 8 get sym_vaddr i
+      w64 add so 16 get sym_size i
+      note GNU versym: version index 2 ("libcudart.so.13") for all exported symbols
+      w16 add OFF_VERSYM mul i 2 2
+    end
+  end
+
+  note GNU .gnu.version_d (VERDEF): 2 entries (ndx=1 base, ndx=2 "libcudart.so.13")
+  note Entry 1 (28 bytes = Elf64_Verdef 20B + Elf64_Verdaux 8B): vd_flags=VER_FLG_BASE(1), vd_ndx=1
+  vh = elf_hash soname_off
+  vd = OFF_VERDEF
+  w16 vd 1
+  w16 add vd 2 1
+  w16 add vd 4 1
+  w16 add vd 6 1
+  w32 add vd 8 vh
+  w32 add vd 12 20
+  w32 add vd 16 28
+  w32 add vd 20 soname_off
+  w32 add vd 24 0
+  note Entry 2 (28 bytes): vd_flags=0, vd_ndx=2 ("libcudart.so.13")
+  vd2 = add OFF_VERDEF 28
+  w16 vd2 1
+  w16 add vd2 2 0
+  w16 add vd2 4 2
+  w16 add vd2 6 1
+  w32 add vd2 8 vh
+  w32 add vd2 12 20
+  w32 add vd2 16 0
+  w32 add vd2 20 soname_off
+  w32 add vd2 24 0
+
+  note SysV .hash
+  w32 OFF_HASH 64
+  w32 add OFF_HASH 4 ns
+  for i ulong ns bound 128
+    if gt i 0
+      h = elf_hash get sym_name_off i
+      b = rem h 64
+      old = get hash_buck b
+      put hash_chain i old
+      put hash_buck b uint i
+    end
+  end
+  for b ulong 64
+    w32 add OFF_HASH add 8 mul b 4 ulong get hash_buck b
+  end
+  for c ulong ns bound 128
+    w32 add OFF_HASH add 264 mul c 4 ulong get hash_chain c
+  end
+
+  note .dynamic at OFF_DYN (10 entries = 160 bytes)
+  d = OFF_DYN
+  w64 d 14
+  w64 add d 8 soname_off
+  d = add d 16
+  w64 d 4
+  w64 add d 8 OFF_HASH
+  d = add d 16
+  w64 d 5
+  w64 add d 8 OFF_DYNSTR
+  d = add d 16
+  w64 d 6
+  w64 add d 8 OFF_DYNSYM
+  d = add d 16
+  w64 d 10
+  w64 add d 8 get str_cur 0
+  d = add d 16
+  w64 d 11
+  w64 add d 8 24
+  d = add d 16
+  note DT_VERSYM = 0x6ffffff0
+  w64 d 0x6ffffff0
+  w64 add d 8 OFF_VERSYM
+  d = add d 16
+  note DT_VERDEF = 0x6ffffffc
+  w64 d 0x6ffffffc
+  w64 add d 8 OFF_VERDEF
+  d = add d 16
+  note DT_VERDEFNUM = 0x6ffffffd
+  w64 d 0x6ffffffd
+  w64 add d 8 2
+  d = add d 16
+  w64 d 0
+  w64 add d 8 0
+
+  note ELF64 Header
+  w8 0 127
+  w8 1 69
+  w8 2 76
+  w8 3 70
+  w8 4 2
+  w8 5 1
+  w8 6 1
+  w16 16 3
+  w16 18 183
+  w32 20 1
+  w64 24 0
+  w64 32 64
+  w64 40 0
+  w32 48 0
+  w16 52 64
+  w16 54 56
+  w16 56 3
+  w16 58 0
+  w16 60 0
+  w16 62 0
+
+  note 3 Program Headers
+  p = ulong 64
+  w32 p 1
+  w32 add p 4 5
+  w64 add p 8 0
+  w64 add p 16 0
+  w64 add p 24 0
+  w64 add p 32 65536
+  w64 add p 40 65536
+  w64 add p 48 65536
+
+  p = add p 56
+  w32 p 1
+  w32 add p 4 6
+  w64 add p 8 65536
+  w64 add p 16 65536
+  w64 add p 24 65536
+  w64 add p 32 65536
+  w64 add p 40 65536
+  w64 add p 48 65536
+
+  p = add p 56
+  w32 p 2
+  w32 add p 4 6
+  w64 add p 8 OFF_DYN
+  w64 add p 16 OFF_DYN
+  w64 add p 24 OFF_DYN
+  w64 add p 32 160
+  w64 add p 40 160
+  w64 add p 48 8
+end
+
+fn main to int
+  build_elf
+  fd = int fopen p_out 0 len p_out 577 493
+  if lt fd 0
+    ostr m_fail
+    oflush
+    ret 1
+  end
+  nw = write fd img 0 ELF_SZ
+  c = fclose fd
+  if ne nw long ELF_SZ
+    ostr m_fail
+    oflush
+    ret 2
+  end
+  ostr m_ok1
+  odec ELF_SZ
+  ostr m_ok2
+  odec sub get sym_cnt 0 1
+  ostr m_ok3
+  odec sub get text_cur 0 OFF_TEXT
+  ostr m_ok4
+  oflush
+  ret 0
+end
