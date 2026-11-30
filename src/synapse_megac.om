@@ -215,14 +215,15 @@ fn gkldg_sys d uint a uint off uint to void
   note LDG.E.STRONG.SYS (ld.global.cv) for lock-free 320-byte mailbox spin-poll
   w0 = or or 31105 shl d 16 shl a 24
   w1 = or 4 shl off 8
-  gkq w0 w1 203307264 or gkcw 4 0 7 0 8192
+  gkq w0 w1 203380992 or gkcw 4 0 7 0 8192
   put gkpend 0 1
 end
 
 fn gkstg_sys a uint b uint off uint to void
+  note 32-bit aligned STG.E (safe at 8-byte done_seq +0x8 and 4-byte out_token +0x100)
   w0 = or 31110 shl a 24
   w1 = or b shl off 8
-  gkq w0 w1 202382596 or gkcw 6 7 1 1 8192
+  gkq w0 w1 202381572 or gkcw 6 7 1 1 8192
 end
 
 fn gkmembar_sys to void

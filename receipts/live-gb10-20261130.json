@@ -1,0 +1,51 @@
+{
+  "receipt_id": "synapse-elastic16-live-gb10-20261130",
+  "date": "2026-11-30",
+  "scope": "FULL_WORKLOAD_GPU_PASS",
+  "workload_kind": "gemm",
+  "gemm_shape": "4096x4096x4096",
+  "payload_bytes": 262144,
+  "hardware": "DGX Spark NVIDIA Blackwell GB10 (48 SMs, SM121, 64 GiB IOMMU / 32 GiB persistent VFIO arena)",
+  "driver_mode": "Zero-NVIDIA userspace VFIO (vfio-pci + ARM SMMUv3 group 20, omega-vfio-elastic-32g)",
+  "nvidia_mods": 0,
+  "xid_delta": 0,
+  "zero_asm": true,
+  "zero_cuda": true,
+  "zero_c": true,
+  "gpu_results": {
+    "peak_omma_sf_sp_168128_tflops": 1000.47,
+    "synapse_gemm_1p_unroll4_tflops": 897.70,
+    "synapse_gemm_1p_dram_tflops": 889.95,
+    "synapse_gemm_1p_burst_tflops": 840.60,
+    "synapse_checked_elements": 1552,
+    "synapse_bad_elements": 0,
+    "reflex_10khz_p50_ns": 3424,
+    "reflex_10khz_misses_100us": 0
+  },
+  "omz1_compression": {
+    "omega_llm_golden_orig_bytes": 379997448,
+    "omega_llm_golden_nvfp4_bytes": 15559424,
+    "omega_llm_golden_t175_bytes": 3861248,
+    "ternary_bonsai_27b_tensors": 866,
+    "ternary_bonsai_27b_ptq1_blocks": 209920000,
+    "ternary_bonsai_27b_slab_bytes": 6221697024
+  },
+  "lean4_verification": {
+    "sorry_count": 0,
+    "native_decide_count": 0,
+    "theorems_proved": 30,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "broken_model_controls": [
+      {"name": "SynapseProofs.neg_ctrl_r126_rejected", "refuted": true},
+      {"name": "ElasticAccordionProofs.neg_ctrl_cross_slot_rejected", "refuted": true},
+      {"name": "ElasticAccordion16.broken_model_leaks_cross_slot", "refuted": true}
+    ]
+  },
+  "gateway_live": {
+    "url": "http://127.0.0.1:18195",
+    "binary_bytes": 24132,
+    "solo_to_heavy_12_4_to_snapback_16": "PASS",
+    "relaunches": 0,
+    "extra_weight_reads": 0
+  }
+}
