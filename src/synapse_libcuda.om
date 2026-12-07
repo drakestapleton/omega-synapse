@@ -1,946 +1,314 @@
-om2
 note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-note src/synapse_libcuda.om -- Pure Seeded OM-2 AArch64 ET_DYN Shared Library Emitter
-note Emits build/libcuda.so.1 directly from pure Omega (zero gcc, zero C, zero ld, zero libc, zero nvidia.ko).
-note Implements the CUDA 13.0 Driver API over Omega Synapse VFIO (OMEGA-VFIO-SHM v2) so unmodified
-note PyTorch + CUDA Runtime (libcudart.so.13) boots directly on top of Omega VFIO.
-
-const ELF_SZ        ulong 131072
-const OFF_HASH      ulong 256
-const OFF_DYNSYM    ulong 1024
-const OFF_DYNSTR    ulong 4096
-const OFF_STRDATA   ulong 8192
-const OFF_TEXT      ulong 16384
-const OFF_DYN       ulong 65536
-const OFF_DATA      ulong 66048
-
-const MAX_SYMS      ulong 128
-
-global img          uchar 131072
-global text_cur     ulong 1
-global str_cur      ulong 1
-global dstr_cur     ulong 1
-global sym_cnt      ulong 1
-global sym_name_off ulong 128
-global sym_vaddr    ulong 128
-global sym_size     ulong 128
-global hash_buck    uint  64
-global hash_chain   uint  128
-global fn_addr      ulong 64
-global s_addr       ulong 16
-global patch_pos    ulong 64
-global patch_cnt    ulong 1
-global obuf         uchar 1024
-global olen         ulong 1
-
-text p_out      "build/libcuda.so.1"
-text s_soname   "libcuda.so.1"
-text s_devname  "NVIDIA GB10 (Omega Synapse VFIO)"
-text s_err_ok   "CUDA_SUCCESS"
-text s_err_gen  "CUDA_ERROR_UNKNOWN"
-text s_kshm     "/tmp/omega_vfio_kern.shm"
-text s_vram     "/dev/shm/omega_vfio_vram.bin"
-text m_ok1      "SYNAPSE_LIBCUDA_EMIT: PASS bytes="
-text m_ok2      " syms="
-text m_ok3      " text_bytes="
-text m_ok4      " zero_c=1 zero_gcc=1\n"
-text m_fail     "SYNAPSE_LIBCUDA_EMIT: FAIL\n"
-text n_01 "cuInit"
-text n_02 "cuGetProcAddress"
-text n_03 "cuGetProcAddress_v2"
-text n_04 "cuDriverGetVersion"
-text n_05 "cuDeviceGetCount"
-text n_06 "cuDeviceGet"
-text n_07 "cuDeviceGetName"
-text n_08 "cuDeviceGetUuid"
-text n_09 "cuDeviceGetUuid_v2"
-text n_10 "cuDeviceTotalMem"
-text n_11 "cuDeviceTotalMem_v2"
-text n_12 "cuDeviceGetAttribute"
-text n_13 "cuDevicePrimaryCtxRetain"
-text n_14 "cuDevicePrimaryCtxRelease"
-text n_15 "cuDevicePrimaryCtxRelease_v2"
-text n_16 "cuDevicePrimaryCtxGetState"
-text n_17 "cuDevicePrimaryCtxSetFlags"
-text n_18 "cuDevicePrimaryCtxSetFlags_v2"
-text n_19 "cuDevicePrimaryCtxReset_v2"
-text n_20 "cuCtxCreate"
-text n_21 "cuCtxCreate_v2"
-text n_22 "cuCtxCreate_v3"
-text n_23 "cuCtxDestroy"
-text n_24 "cuCtxDestroy_v2"
-text n_25 "cuCtxSetCurrent"
-text n_26 "cuCtxGetCurrent"
-text n_27 "cuCtxPushCurrent_v2"
-text n_28 "cuCtxPopCurrent_v2"
-text n_29 "cuCtxGetDevice"
-text n_30 "cuCtxGetApiVersion"
-text n_31 "cuCtxSynchronize"
-text n_32 "cuMemAlloc"
-text n_33 "cuMemAlloc_v2"
-text n_34 "cuMemFree"
-text n_35 "cuMemFree_v2"
-text n_36 "cuMemGetInfo"
-text n_37 "cuMemGetInfo_v2"
-text n_38 "cuMemcpy"
-text n_39 "cuMemcpyHtoD"
-text n_40 "cuMemcpyHtoD_v2"
-text n_41 "cuMemcpyDtoH"
-text n_42 "cuMemcpyDtoH_v2"
-text n_43 "cuMemcpyDtoD"
-text n_44 "cuMemcpyDtoD_v2"
-text n_45 "cuMemcpyHtoDAsync_v2"
-text n_46 "cuMemcpyDtoHAsync_v2"
-text n_47 "cuMemcpyDtoDAsync_v2"
-text n_48 "cuMemsetD8_v2"
-text n_49 "cuMemsetD8Async"
-text n_50 "cuStreamCreate"
-text n_51 "cuStreamCreateWithFlags"
-text n_52 "cuStreamDestroy_v2"
-text n_53 "cuStreamSynchronize"
-text n_54 "cuStreamQuery"
-text n_55 "cuEventCreate"
-text n_56 "cuEventDestroy_v2"
-text n_57 "cuEventRecord"
-text n_58 "cuEventSynchronize"
-text n_59 "cuGetErrorString"
-text n_60 "cuGetErrorName"
-text n_61 "cuCtxGetLimit"
-text n_62 "cuCtxPopCurrent"
-text n_63 "cuCtxPushCurrent"
-text n_64 "cuDevicePrimaryCtxReset"
-text n_65 "cuFuncGetAttribute"
-text n_66 "cuFuncSetAttribute"
-text n_67 "cuLaunchKernel"
-text n_68 "cuLaunchKernelEx"
-text n_69 "cuLinkAddData_v2"
-text n_70 "cuLinkAddFile_v2"
-text n_71 "cuLinkComplete"
-text n_72 "cuLinkCreate_v2"
-text n_73 "cuLinkDestroy"
-text n_74 "cuModuleGetFunction"
-text n_75 "cuModuleGetGlobal_v2"
-text n_76 "cuModuleLoadData"
-text n_77 "cuModuleLoadDataEx"
-text n_78 "cuModuleLoadFatBinary"
-text n_79 "cuModuleUnload"
-text n_80 "cuOccupancyMaxActiveBlocksPerMultiprocessor"
-text n_81 "cuTensorMapEncodeTiled"
-text n_82 "cuGetExportTable"
-text n_83 "cuDeviceGetProperties"
-text n_84 "cuDeviceComputeCapability"
-
-note === Output helpers ===
-fn oput c uchar to void
-  n = get olen 0
-  if lt n 1020
-    put obuf n c
-    put olen 0 add n 1
-  end
-end
-
-fn ostr s view uchar * to void
-  for i ulong len s bound 256
-    oput get s i
-  end
-end
-
-fn odec v ulong to void
-  d = new uchar 24 0
-  n = ulong 0
-  x = v
-  put d n uchar add rem x 10 48
-  n = add n 1
-  x = div x 10
-  while gt x 0 bound 24
-    put d n uchar add rem x 10 48
-    n = add n 1
-    x = div x 10
-  end
-  while gt n 0 bound 24
-    n = sub n 1
-    oput get d n
-  end
-end
-
-fn oflush to void
-  n = get olen 0
-  if gt n 0
-    w = write 1 obuf 0 n
-    put olen 0 0
-  end
-end
-
-note === Image byte/word writers ===
-fn w8 off ulong v ulong to void
-  put img off uchar and v 255
-end
-
-fn w16 off ulong v ulong to void
-  w8 off v
-  w8 add off 1 shr v 8
-end
-
-fn w32 off ulong v ulong to void
-  w8 off v
-  w8 add off 1 shr v 8
-  w8 add off 2 shr v 16
-  w8 add off 3 shr v 24
-end
-
-fn w64 off ulong v ulong to void
-  w32 off v
-  w32 add off 4 shr v 32
-end
-
-fn emit32 insn ulong to void
-  c = get text_cur 0
-  w32 c insn
-  put text_cur 0 add c 4
-end
-
-fn add_dstr s view uchar * to ulong
-  off = get str_cur 0
-  n = len s
-  for i ulong n bound 128
-    put img add OFF_DYNSTR add off i get s i
-  end
-  put img add OFF_DYNSTR add off n uchar 0
-  put str_cur 0 add add off n 1
-  ret off
-end
-
-fn add_rostr s view uchar * to ulong
-  off = get dstr_cur 0
-  n = len s
-  for i ulong n bound 128
-    put img add OFF_STRDATA add off i get s i
-  end
-  put img add OFF_STRDATA add off n uchar 0
-  put dstr_cur 0 add add off n 1
-  ret add OFF_STRDATA off
-end
-
-fn reg_sym name view uchar * vaddr ulong sz ulong to void
-  idx = get sym_cnt 0
-  if ge idx MAX_SYMS
-    ret
-  end
-  noff = add_dstr name
-  put sym_name_off idx noff
-  put sym_vaddr idx vaddr
-  put sym_size idx sz
-  put sym_cnt 0 add idx 1
-end
-
-note === AArch64 Machine Instruction Encoders ===
-fn a_ret to void
-  emit32 0xd65f03c0
-end
-
-fn a_movz rd ulong imm16 ulong sh ulong to void
-  hw = div sh 16
-  emit32 or or or 0xd2800000 shl and hw 3 21 shl and imm16 65535 5 and rd 31
-end
-
-fn a_movk rd ulong imm16 ulong sh ulong to void
-  hw = div sh 16
-  emit32 or or or 0xf2800000 shl and hw 3 21 shl and imm16 65535 5 and rd 31
-end
-
-fn a_mov_u64 rd ulong v ulong to void
-  a_movz rd and v 65535 0
-  v1 = and shr v 16 65535
-  if ne v1 0
-    a_movk rd v1 16
-  end
-  v2 = and shr v 32 65535
-  if ne v2 0
-    a_movk rd v2 32
-  end
-  v3 = and shr v 48 65535
-  if ne v3 0
-    a_movk rd v3 48
-  end
-end
-
-fn a_mov_rr rd ulong rm ulong to void
-  emit32 or or 0xaa0003e0 shl and rm 31 16 and rd 31
-end
-
-fn a_add_ri rd ulong rn ulong imm12 ulong to void
-  emit32 or or or 0x91000000 shl and imm12 4095 10 shl and rn 31 5 and rd 31
-end
-
-fn a_sub_ri rd ulong rn ulong imm12 ulong to void
-  emit32 or or or 0xd1000000 shl and imm12 4095 10 shl and rn 31 5 and rd 31
-end
-
-fn a_add_rr rd ulong rn ulong rm ulong to void
-  emit32 or or or 0x8b000000 shl and rm 31 16 shl and rn 31 5 and rd 31
-end
-
-fn a_str_w rt ulong rn ulong imm_bytes ulong to void
-  uimm = div imm_bytes 4
-  emit32 or or or 0xb9000000 shl and uimm 4095 10 shl and rn 31 5 and rt 31
-end
-
-fn a_ldr_w rt ulong rn ulong imm_bytes ulong to void
-  uimm = div imm_bytes 4
-  emit32 or or or 0xb9400000 shl and uimm 4095 10 shl and rn 31 5 and rt 31
-end
-
-fn a_str_x rt ulong rn ulong imm_bytes ulong to void
-  uimm = div imm_bytes 8
-  emit32 or or or 0xf9000000 shl and uimm 4095 10 shl and rn 31 5 and rt 31
-end
-
-fn a_ldr_x rt ulong rn ulong imm_bytes ulong to void
-  uimm = div imm_bytes 8
-  emit32 or or or 0xf9400000 shl and uimm 4095 10 shl and rn 31 5 and rt 31
-end
-
-fn a_ldrb rt ulong rn ulong imm_bytes ulong to void
-  emit32 or or or 0x39400000 shl and imm_bytes 4095 10 shl and rn 31 5 and rt 31
-end
-
-fn a_strb rt ulong rn ulong imm_bytes ulong to void
-  emit32 or or or 0x39000000 shl and imm_bytes 4095 10 shl and rn 31 5 and rt 31
-end
-
-fn a_ldrb_post rt ulong rn ulong to void
-  emit32 or or 0x38401400 shl and rn 31 5 and rt 31
-end
-
-fn a_strb_post rt ulong rn ulong to void
-  emit32 or or 0x38001400 shl and rn 31 5 and rt 31
-end
-
-fn a_cmp_ri rn ulong imm12 ulong to void
-  emit32 or or 0xf100001f shl and imm12 4095 10 shl and rn 31 5
-end
-
-fn a_cmp_rr rn ulong rm ulong to void
-  emit32 or or 0xeb00001f shl and rm 31 16 shl and rn 31 5
-end
-
-fn a_cbz rt ulong rel_insns long to void
-  imm19 = and bitcast ulong rel_insns 524287
-  emit32 or or 0xb4000000 shl imm19 5 and rt 31
-end
-
-fn a_cbnz rt ulong rel_insns long to void
-  imm19 = and bitcast ulong rel_insns 524287
-  emit32 or or 0xb5000000 shl imm19 5 and rt 31
-end
-
-fn a_bcond cond ulong rel_insns long to void
-  imm19 = and bitcast ulong rel_insns 524287
-  emit32 or or 0x54000000 shl imm19 5 and cond 15
-end
-
-fn a_b rel_insns long to void
-  imm26 = and bitcast ulong rel_insns 67108863
-  emit32 or 0x14000000 imm26
-end
-
-fn emit_b_patch to void
-  i = get patch_cnt 0
-  put patch_pos i get text_cur 0
-  put patch_cnt 0 add i 1
-  emit32 0x14000000
-end
-
-fn resolve_b_patches target ulong to void
-  n = get patch_cnt 0
-  for i ulong n bound 64
-    pos = get patch_pos i
-    rel = div sub long target long pos 4
-    imm26 = and bitcast ulong rel 67108863
-    w32 pos or 0x14000000 imm26
-  end
-  put patch_cnt 0 0
-end
-
-fn emit_attr_case id ulong val ulong to void
-  a_cmp_ri 1 id
-  cpos = get text_cur 0
-  emit32 0x54000001
-  a_mov_u64 3 val
-  emit_b_patch
-  nxt = get text_cur 0
-  rel = div sub long nxt long cpos 4
-  imm19 = and bitcast ulong rel 524287
-  w32 cpos or or 0x54000000 shl imm19 5 1
-end
-
-fn a_svc to void
-  emit32 0xd4000001
-end
-
-note PC-relative ADR to target vaddr (within +-1 MiB)
-fn a_adr rd ulong target ulong to void
-  pc = get text_cur 0
-  diff = sub long target long pc
-  udiff = bitcast ulong diff
-  immlo = and udiff 3
-  immhi = and shr udiff 2 524287
-  emit32 or or or 0x10000000 shl immlo 29 shl immhi 5 and rd 31
-end
-
-note === Emit all CUDA Driver API AArch64 Functions ===
-note Runtime state at OFF_DATA (0x10200):
-note   +0:  inited (u64)
-note   +8:  ksh_ptr (u64)
-note   +16: vram_ptr (u64)
-note   +24: vram_va_base (u64)
-note   +32: vram_cap (u64)
-note   +40: vram_cur (u64)
-note   +48: cur_ctx (u64)
-note   +56: ctx_flags (u64)
-note   +64: mmap_pool (u64) -- fallback anonymous RW pool if VFIO SHM not yet v2
-note   +72: pool_cur (u64)
-
-fn emit_funcs to void
-  note [0] fn_ret_ok: return CUDA_SUCCESS (0)
-  p = get text_cur 0
-  put fn_addr 0 p
-  a_movz 0 0 0
-  a_ret
-
-  note [1] fn_driver_ver(int *ver): *ver = 13020; return 0
-  p = get text_cur 0
-  put fn_addr 1 p
-  a_cbz 0 3
-  a_movz 1 13020 0
-  a_str_w 1 0 0
-  a_movz 0 0 0
-  a_ret
-
-  note [2] fn_dev_count(int *cnt): *cnt = 1; return 0
-  p = get text_cur 0
-  put fn_addr 2 p
-  a_cbz 0 3
-  a_movz 1 1 0
-  a_str_w 1 0 0
-  a_movz 0 0 0
-  a_ret
-
-  note [3] fn_dev_get(int *dev, int ord): if ord!=0 return 101; *dev = 0; return 0
-  p = get text_cur 0
-  put fn_addr 3 p
-  a_cbz 1 3
-  a_movz 0 101 0
-  a_ret
-  a_cbz 0 3
-  a_movz 2 0 0
-  a_str_w 2 0 0
-  a_movz 0 0 0
-  a_ret
-
-  note [4] fn_dev_name(char *name, int len, int dev): copy s_devname into name
-  p = get text_cur 0
-  put fn_addr 4 p
-  a_cbz 0 11
-  a_cmp_ri 1 1
-  a_bcond 11 9
-  a_adr 3 get s_addr 0
-  a_sub_ri 1 1 1
-  note loop:
-  a_cbz 1 5
-  a_ldrb_post 4 3
-  a_strb_post 4 0
-  a_sub_ri 1 1 1
-  a_cbnz 4 -4
-  a_movz 4 0 0
-  a_strb 4 0 0
-  a_movz 0 0 0
-  a_ret
-
-  note [5] fn_dev_total_mem(size_t *bytes, int dev): *bytes = 32 GiB (0x800000000)
-  p = get text_cur 0
-  put fn_addr 5 p
-  a_cbz 0 4
-  a_movz 2 0 0
-  a_movk 2 8 32
-  a_str_x 2 0 0
-  a_movz 0 0 0
-  a_ret
-
-  note [6] fn_mem_get_info(size_t *free, size_t *total): free=30GiB, total=32GiB
-  p = get text_cur 0
-  put fn_addr 6 p
-  a_cbz 0 4
-  a_movz 2 0 0
-  a_movk 2 7 32
-  a_str_x 2 0 0
-  a_cbz 1 4
-  a_movz 2 0 0
-  a_movk 2 8 32
-  a_str_x 2 1 0
-  a_movz 0 0 0
-  a_ret
-
-  note [7] fn_dev_attr(int *pi, int attrib, int dev): return Blackwell GB10 SM 12.1 attributes
-  p = get text_cur 0
-  put fn_addr 7 p
-  put patch_cnt 0 0
-  zpos = get text_cur 0
-  emit32 0xb4000000
-  a_movz 3 0 0
-  emit_attr_case 1 1024
-  emit_attr_case 2 1024
-  emit_attr_case 3 1024
-  emit_attr_case 4 64
-  emit_attr_case 5 2147483647
-  emit_attr_case 6 65535
-  emit_attr_case 7 65535
-  emit_attr_case 8 49152
-  emit_attr_case 9 65536
-  emit_attr_case 10 32
-  emit_attr_case 12 65536
-  emit_attr_case 13 2444000
-  emit_attr_case 16 48
-  emit_attr_case 31 1
-  emit_attr_case 36 273000000
-  emit_attr_case 37 256
-  emit_attr_case 38 25165824
-  emit_attr_case 39 1536
-  emit_attr_case 40 2
-  emit_attr_case 41 1
-  emit_attr_case 75 12
-  emit_attr_case 76 1
-  emit_attr_case 81 102400
-  emit_attr_case 82 65536
-  emit_attr_case 83 1
-  emit_attr_case 97 101376
-  emit_attr_case 106 1
-  store_lbl = get text_cur 0
-  resolve_b_patches store_lbl
-  a_str_w 3 0 0
-  ret_lbl = get text_cur 0
-  zrel = div sub long ret_lbl long zpos 4
-  w32 zpos or 0xb4000000 shl and bitcast ulong zrel 524287 5
-  a_movz 0 0 0
-  a_ret
-
-  note [8] fn_ctx_handle(void **pctx): *pctx = 0x100001; return 0
-  p = get text_cur 0
-  put fn_addr 8 p
-  a_cbz 0 4
-  a_movz 1 1 0
-  a_movk 1 16 16
-  a_str_x 1 0 0
-  a_movz 0 0 0
-  a_ret
-
-  note [9] fn_ctx_api_ver(void *ctx, unsigned int *ver): *ver = 3020; return 0
-  p = get text_cur 0
-  put fn_addr 9 p
-  a_cbz 1 3
-  a_movz 2 3020 0
-  a_str_w 2 1 0
-  a_movz 0 0 0
-  a_ret
-
-  note [10] fn_pctx_state(int dev, unsigned int *flags, int *active): *flags=0, *active=1
-  p = get text_cur 0
-  put fn_addr 10 p
-  a_cbz 1 3
-  a_movz 3 0 0
-  a_str_w 3 1 0
-  a_cbz 2 3
-  a_movz 3 1 0
-  a_str_w 3 2 0
-  a_movz 0 0 0
-  a_ret
-
-  note [11] fn_err_str(int err, const char **pStr): *pStr = s_err_ok
-  p = get text_cur 0
-  put fn_addr 11 p
-  a_cbz 1 3
-  a_adr 2 get s_addr 1
-  a_str_x 2 1 0
-  a_movz 0 0 0
-  a_ret
-
-  note [12] fn_dev_uuid(void *uuid, int dev): write 16-byte Omega Synapse UUID
-  p = get text_cur 0
-  put fn_addr 12 p
-  a_cbz 0 5
-  a_mov_u64 2 0x53594e4150534530
-  a_str_x 2 0 0
-  a_mov_u64 2 0x4f4d454741564631
-  a_str_x 2 0 8
-  a_movz 0 0 0
-  a_ret
-
-  note [13] fn_mem_alloc(u64 *dptr, size_t bytes): mmap anonymous RW (or VFIO VRAM) bump
-  note Uses Linux AArch64 mmap syscall (222): mmap(NULL, size, PROT_RW=3, MAP_PRIV|ANON=34, -1, 0)
-  p = get text_cur 0
-  put fn_addr 13 p
-  a_cbz 0 16
-  a_mov_rr 9 0
-  a_mov_rr 10 1
-  a_cbnz 10 2
-  a_movz 10 4096 0
-  a_movz 0 0 0
-  a_mov_rr 1 10
-  a_movz 2 3 0
-  a_movz 3 34 0
-  a_movz 4 0 0
-  a_sub_ri 4 4 1
-  a_movz 5 0 0
-  a_movz 8 222 0
-  a_svc
-  a_str_x 0 9 0
-  a_movz 0 0 0
-  a_ret
-
-  note [14] fn_memcpy(u64 dst, u64 src, size_t n): byte copy loop
-  p = get text_cur 0
-  put fn_addr 14 p
-  a_cbz 2 6
-  a_ldrb_post 3 1
-  a_strb_post 3 0
-  a_sub_ri 2 2 1
-  a_cbnz 2 -3
-  a_movz 0 0 0
-  a_ret
-
-  note [15] fn_memset8(u64 dst, u8 val, size_t n)
-  p = get text_cur 0
-  put fn_addr 15 p
-  a_cbz 2 5
-  a_strb_post 1 0
-  a_sub_ri 2 2 1
-  a_cbnz 2 -2
-  a_movz 0 0 0
-  a_ret
-
-  note [16] fn_get_proc_addr(const char *sym, void **pfn, int ver, u64 flags):
-  emit_get_proc_addr
-
-  note [17] fn_get_export_table(const void **ppTbl, const void *uuid):
-  note Populate 64-entry export table at OFF_DATA+256: tbl[0]=512 (byte size), tbl[1..63]=fn_ret_ok
-  p = get text_cur 0
-  put fn_addr 17 p
-  a_cbz 0 12
-  a_adr 2 add OFF_DATA 256
-  a_movz 3 512 0
-  a_str_x 3 2 0
-  a_adr 4 get fn_addr 0
-  a_movz 5 8 0
-  a_str_x 4 2 8
-  a_add_ri 2 2 8
-  a_add_ri 5 5 8
-  a_cmp_ri 5 512
-  a_bcond 11 -4
-  a_adr 2 add OFF_DATA 256
-  a_str_x 2 0 0
-  a_movz 0 0 0
-  a_ret
-end
-
-fn patch_cbz pos ulong target ulong rt ulong to void
-  r = div sub long target long pos 4
-  w32 pos or or 0xb4000000 shl and bitcast ulong r 524287 5 and rt 31
-end
-
-fn patch_bcond pos ulong target ulong cond ulong to void
-  r = div sub long target long pos 4
-  w32 pos or or 0x54000000 shl and bitcast ulong r 524287 5 and cond 15
-end
-
-fn emit_get_proc_addr to void
-  put fn_addr 16 get text_cur 0
-  a_cbz 4 3
-  a_movz 12 0 0
-  a_str_w 12 4 0
-  put patch_pos 0 get text_cur 0
-  emit32 0xb4000000
-  put patch_pos 1 get text_cur 0
-  emit32 0xb4000001
-  a_adr 2 OFF_DYNSYM
-  a_adr 3 OFF_DYNSTR
-  a_adr 4 0
-  a_movz 5 1 0
-  put patch_pos 2 get text_cur 0
-  a_cmp_ri 5 120
-  put patch_pos 3 get text_cur 0
-  emit32 0x5400000a
-  a_add_ri 2 2 24
-  a_ldr_w 6 2 0
-  put patch_pos 4 get text_cur 0
-  emit32 0xb4000006
-  a_add_rr 7 3 6
-  a_mov_rr 8 0
-  put patch_pos 5 get text_cur 0
-  a_ldrb_post 9 7
-  a_ldrb_post 10 8
-  a_cmp_rr 9 10
-  put patch_pos 6 get text_cur 0
-  emit32 0x54000001
-  a_cbnz 9 div sub long get patch_pos 5 long get text_cur 0 4
-  a_ldr_x 11 2 8
-  a_add_rr 11 11 4
-  a_str_x 11 1 0
-  a_movz 0 0 0
-  a_ret
-  put patch_pos 7 get text_cur 0
-  a_add_ri 5 5 1
-  a_b div sub long get patch_pos 2 long get text_cur 0 4
-  put patch_pos 8 get text_cur 0
-  a_adr 11 get fn_addr 0
-  a_str_x 11 1 0
-  put patch_pos 9 get text_cur 0
-  a_movz 0 0 0
-  a_ret
-  patch_cbz get patch_pos 0 get patch_pos 9 0
-  patch_cbz get patch_pos 1 get patch_pos 9 1
-  patch_bcond get patch_pos 3 get patch_pos 8 10
-  patch_cbz get patch_pos 4 get patch_pos 8 6
-  patch_bcond get patch_pos 6 get patch_pos 7 1
-end
-
-note === SysV ELF hash ===
-fn elf_hash off ulong to ulong
-  h = ulong 0
-  i = ulong 0
-  while lt i 128 bound 128
-    c = ulong get img add OFF_DYNSTR add off i
-    if eq c 0
-      break
-    end
-    h = add shl h 4 c
-    g = and h 0xf0000000
-    if ne g 0
-      h = xor h shr g 24
-    end
-    h = and h 0x0fffffff
-    i = add i 1
-  end
-  ret h
-end
-
-fn build_elf to void
-  note 1. Initialize string tables
-  put img OFF_DYNSTR uchar 0
-  put str_cur 0 1
-  soname_off = add_dstr s_soname
-
-  put s_addr 0 add_rostr s_devname
-  put s_addr 1 add_rostr s_err_ok
-  put s_addr 2 add_rostr s_err_gen
-  put s_addr 3 add_rostr s_kshm
-  put s_addr 4 add_rostr s_vram
-
-  note 2. Emit AArch64 machine code
-  put text_cur 0 OFF_TEXT
-  emit_funcs
-
-  note 3. Register exported CUDA Driver API symbols (index 0 is STN_UNDEF)
+note src/synapse_libcuda.om -- Pure Seeded OM-2 libcuda.so.1 Emitter (CUDA 13.0 Driver API over VFIO)
+note Concatenated after src/synapse_cuda_core_a64.om by gate.sh.
+
+text p_out    "build/libcuda.so.1"
+text s_soname "libcuda.so.1"
+text m_ok1    "SYNAPSE_LIBCUDA_EMIT: PASS bytes="
+text m_ok2    " syms="
+text m_ok3    " text_bytes="
+text m_ok4    " zero_c=1 zero_gcc=1\n"
+text m_fail   "SYNAPSE_LIBCUDA_EMIT: FAIL\n"
+
+text n_01  "cuInit"
+text n_02  "cuGetProcAddress"
+text n_03  "cuGetProcAddress_v2"
+text n_04  "cuDriverGetVersion"
+text n_05  "cuDeviceGetCount"
+text n_06  "cuDeviceGet"
+text n_07  "cuDeviceGetName"
+text n_08  "cuDeviceGetUuid"
+text n_09  "cuDeviceGetUuid_v2"
+text n_10  "cuDeviceTotalMem"
+text n_11  "cuDeviceTotalMem_v2"
+text n_12  "cuDeviceGetAttribute"
+text n_13  "cuDevicePrimaryCtxRetain"
+text n_14  "cuDevicePrimaryCtxRelease"
+text n_15  "cuDevicePrimaryCtxRelease_v2"
+text n_16  "cuDevicePrimaryCtxGetState"
+text n_17  "cuDevicePrimaryCtxSetFlags"
+text n_18  "cuDevicePrimaryCtxSetFlags_v2"
+text n_19  "cuDevicePrimaryCtxReset"
+text n_20  "cuDevicePrimaryCtxReset_v2"
+text n_21  "cuCtxCreate"
+text n_22  "cuCtxCreate_v2"
+text n_23  "cuCtxCreate_v3"
+text n_24  "cuCtxCreate_v4"
+text n_25  "cuCtxDestroy"
+text n_26  "cuCtxDestroy_v2"
+text n_27  "cuCtxSetCurrent"
+text n_28  "cuCtxGetCurrent"
+text n_29  "cuCtxPushCurrent"
+text n_30  "cuCtxPushCurrent_v2"
+text n_31  "cuCtxPopCurrent"
+text n_32  "cuCtxPopCurrent_v2"
+text n_33  "cuCtxGetDevice"
+text n_34  "cuCtxGetApiVersion"
+text n_35  "cuCtxGetLimit"
+text n_36  "cuCtxSetLimit"
+text n_37  "cuCtxGetStreamPriorityRange"
+text n_38  "cuCtxSynchronize"
+text n_39  "cuMemAlloc"
+text n_40  "cuMemAlloc_v2"
+text n_41  "cuMemAllocAsync"
+text n_42  "cuMemAllocHost"
+text n_43  "cuMemAllocHost_v2"
+text n_44  "cuMemHostAlloc"
+text n_45  "cuMemFree"
+text n_46  "cuMemFree_v2"
+text n_47  "cuMemFreeAsync"
+text n_48  "cuMemFreeHost"
+text n_49  "cuMemGetInfo"
+text n_50  "cuMemGetInfo_v2"
+text n_51  "cuMemHostGetDevicePointer"
+text n_52  "cuMemHostGetDevicePointer_v2"
+text n_53  "cuMemcpy"
+text n_54  "cuMemcpyAsync"
+text n_55  "cuMemcpyHtoD"
+text n_56  "cuMemcpyHtoD_v2"
+text n_57  "cuMemcpyDtoH"
+text n_58  "cuMemcpyDtoH_v2"
+text n_59  "cuMemcpyDtoD"
+text n_60  "cuMemcpyDtoD_v2"
+text n_61  "cuMemcpyHtoDAsync"
+text n_62  "cuMemcpyHtoDAsync_v2"
+text n_63  "cuMemcpyDtoHAsync"
+text n_64  "cuMemcpyDtoHAsync_v2"
+text n_65  "cuMemcpyDtoDAsync"
+text n_66  "cuMemcpyDtoDAsync_v2"
+text n_67  "cuMemsetD8"
+text n_68  "cuMemsetD8_v2"
+text n_69  "cuMemsetD8Async"
+text n_70  "cuMemsetD32"
+text n_71  "cuMemsetD32_v2"
+text n_72  "cuMemsetD32Async"
+text n_73  "cuStreamCreate"
+text n_74  "cuStreamCreateWithFlags"
+text n_75  "cuStreamCreateWithPriority"
+text n_76  "cuStreamDestroy"
+text n_77  "cuStreamDestroy_v2"
+text n_78  "cuStreamSynchronize"
+text n_79  "cuStreamQuery"
+text n_80  "cuStreamWaitEvent"
+text n_81  "cuStreamIsCapturing"
+text n_82  "cuStreamBeginCapture"
+text n_83  "cuStreamBeginCapture_v2"
+text n_84  "cuStreamEndCapture"
+text n_85  "cuEventCreate"
+text n_86  "cuEventDestroy"
+text n_87  "cuEventDestroy_v2"
+text n_88  "cuEventRecord"
+text n_89  "cuEventRecordWithFlags"
+text n_90  "cuEventSynchronize"
+text n_91  "cuEventQuery"
+text n_92  "cuEventElapsedTime"
+text n_93  "cuGetErrorString"
+text n_94  "cuGetErrorName"
+text n_95  "cuFuncGetAttribute"
+text n_96  "cuFuncSetAttribute"
+text n_97  "cuFuncSetCacheConfig"
+text n_98  "cuFuncSetSharedMemConfig"
+text n_99  "cuLaunchKernel"
+text n_100 "cuLaunchKernelEx"
+text n_101 "cuLaunchCooperativeKernel"
+text n_102 "cuModuleLoadData"
+text n_103 "cuModuleLoadDataEx"
+text n_104 "cuModuleLoadFatBinary"
+text n_105 "cuModuleUnload"
+text n_106 "cuModuleGetFunction"
+text n_107 "cuModuleGetGlobal"
+text n_108 "cuModuleGetGlobal_v2"
+text n_109 "cuLibraryLoadData"
+text n_110 "cuLibraryUnload"
+text n_111 "cuLibraryGetKernel"
+text n_112 "cuLibraryGetModule"
+text n_113 "cuLibraryGetGlobal"
+text n_114 "cuKernelGetFunction"
+text n_115 "cuKernelGetAttribute"
+text n_116 "cuKernelSetAttribute"
+text n_117 "cuKernelSetCacheConfig"
+text n_118 "cuPointerGetAttribute"
+text n_119 "cuPointerGetAttributes"
+text n_120 "cuOccupancyMaxActiveBlocksPerMultiprocessor"
+text n_121 "cuOccupancyMaxActiveBlocksPerMultiprocessorWithFlags"
+text n_122 "cuOccupancyMaxActiveClusters"
+text n_123 "cuOccupancyMaxPotentialClusterSize"
+text n_124 "cuTensorMapEncodeTiled"
+text n_125 "cuTensorMapEncodeIm2col"
+text n_126 "cuTensorMapReplaceAddress"
+text n_127 "cuGraphInstantiate"
+text n_128 "cuGraphInstantiateWithFlags"
+text n_129 "cuGraphLaunch"
+text n_130 "cuGraphExecDestroy"
+text n_131 "cuGraphDestroy"
+text n_132 "cuGetExportTable"
+text n_133 "cuDeviceGetProperties"
+text n_134 "cuDeviceComputeCapability"
+text n_135 "cuDeviceGetPCIBusId"
+text n_136 "cuLinkCreate_v2"
+text n_137 "cuLinkAddData_v2"
+text n_138 "cuLinkAddFile_v2"
+text n_139 "cuLinkComplete"
+text n_140 "cuLinkDestroy"
+text n_141 "cuModuleLoad"
+text n_142 "cuOccupancyMaxPotentialBlockSize"
+text n_143 "cuOccupancyMaxPotentialBlockSizeWithFlags"
+
+fn register_driver_syms to void
   put sym_cnt 0 1
-  reg_sym n_01 get fn_addr 0 8
-  reg_sym n_02 get fn_addr 16 128
-  reg_sym n_03 get fn_addr 16 128
-  reg_sym n_04 get fn_addr 1 20
-  reg_sym n_05 get fn_addr 2 20
-  reg_sym n_06 get fn_addr 3 28
-  reg_sym n_07 get fn_addr 4 56
-  reg_sym n_08 get fn_addr 12 36
-  reg_sym n_09 get fn_addr 12 36
-  reg_sym n_10 get fn_addr 5 24
-  reg_sym n_11 get fn_addr 5 24
-  reg_sym n_12 get fn_addr 7 400
-  reg_sym n_13 get fn_addr 8 24
-  reg_sym n_14 get fn_addr 0 8
-  reg_sym n_15 get fn_addr 0 8
-  reg_sym n_16 get fn_addr 10 32
-  reg_sym n_17 get fn_addr 0 8
-  reg_sym n_18 get fn_addr 0 8
-  reg_sym n_19 get fn_addr 0 8
-  reg_sym n_20 get fn_addr 8 24
-  reg_sym n_21 get fn_addr 8 24
-  reg_sym n_22 get fn_addr 8 24
-  reg_sym n_23 get fn_addr 0 8
-  reg_sym n_24 get fn_addr 0 8
-  reg_sym n_25 get fn_addr 0 8
-  reg_sym n_26 get fn_addr 8 24
-  reg_sym n_27 get fn_addr 0 8
-  reg_sym n_28 get fn_addr 8 24
-  reg_sym n_29 get fn_addr 3 28
-  reg_sym n_30 get fn_addr 9 20
-  reg_sym n_31 get fn_addr 0 8
-  reg_sym n_32 get fn_addr 13 68
-  reg_sym n_33 get fn_addr 13 68
-  reg_sym n_34 get fn_addr 0 8
-  reg_sym n_35 get fn_addr 0 8
-  reg_sym n_36 get fn_addr 6 40
-  reg_sym n_37 get fn_addr 6 40
-  reg_sym n_38 get fn_addr 14 28
-  reg_sym n_39 get fn_addr 14 28
-  reg_sym n_40 get fn_addr 14 28
-  reg_sym n_41 get fn_addr 14 28
-  reg_sym n_42 get fn_addr 14 28
-  reg_sym n_43 get fn_addr 14 28
-  reg_sym n_44 get fn_addr 14 28
-  reg_sym n_45 get fn_addr 14 28
-  reg_sym n_46 get fn_addr 14 28
-  reg_sym n_47 get fn_addr 14 28
-  reg_sym n_48 get fn_addr 15 24
-  reg_sym n_49 get fn_addr 15 24
-  reg_sym n_50 get fn_addr 8 24
-  reg_sym n_51 get fn_addr 8 24
-  reg_sym n_52 get fn_addr 0 8
-  reg_sym n_53 get fn_addr 0 8
-  reg_sym n_54 get fn_addr 0 8
-  reg_sym n_55 get fn_addr 8 24
-  reg_sym n_56 get fn_addr 0 8
-  reg_sym n_57 get fn_addr 0 8
-  reg_sym n_58 get fn_addr 0 8
-  reg_sym n_59 get fn_addr 11 20
-  reg_sym n_60 get fn_addr 11 20
-  reg_sym n_61 get fn_addr 0 8
-  reg_sym n_62 get fn_addr 8 24
-  reg_sym n_63 get fn_addr 0 8
-  reg_sym n_64 get fn_addr 0 8
-  reg_sym n_65 get fn_addr 0 8
-  reg_sym n_66 get fn_addr 0 8
-  reg_sym n_67 get fn_addr 0 8
-  reg_sym n_68 get fn_addr 0 8
-  reg_sym n_69 get fn_addr 0 8
-  reg_sym n_70 get fn_addr 0 8
-  reg_sym n_71 get fn_addr 0 8
-  reg_sym n_72 get fn_addr 8 24
-  reg_sym n_73 get fn_addr 0 8
-  reg_sym n_74 get fn_addr 8 24
-  reg_sym n_75 get fn_addr 0 8
-  reg_sym n_76 get fn_addr 8 24
-  reg_sym n_77 get fn_addr 8 24
-  reg_sym n_78 get fn_addr 8 24
-  reg_sym n_79 get fn_addr 0 8
-  reg_sym n_80 get fn_addr 2 20
-  reg_sym n_81 get fn_addr 0 8
-  reg_sym n_82 get fn_addr 17 8
-  reg_sym n_83 get fn_addr 0 8
-  reg_sym n_84 get fn_addr 0 8
-
-  note 4. Write .dynsym (24 bytes per Elf64_Sym)
-  ns = get sym_cnt 0
-  for i ulong ns bound 128
-    if gt i 0
-      so = add OFF_DYNSYM mul i 24
-      w32 so get sym_name_off i
-      w8 add so 4 18
-      w8 add so 5 0
-      w16 add so 6 1
-      w64 add so 8 get sym_vaddr i
-      w64 add so 16 get sym_size i
-    end
-  end
-
-  note 5. Write SysV .hash (nbucket=64, nchain=ns)
-  w32 OFF_HASH 64
-  w32 add OFF_HASH 4 ns
-  for i ulong ns bound 128
-    if gt i 0
-      h = elf_hash get sym_name_off i
-      b = rem h 64
-      old = get hash_buck b
-      put hash_chain i old
-      put hash_buck b uint i
-    end
-  end
-  for b ulong 64
-    w32 add OFF_HASH add 8 mul b 4 ulong get hash_buck b
-  end
-  for c ulong ns bound 128
-    w32 add OFF_HASH add 264 mul c 4 ulong get hash_chain c
-  end
-
-  note 6. Write .dynamic at OFF_DYN (16 bytes per Elf64_Dyn)
-  d = OFF_DYN
-  w64 d 14
-  w64 add d 8 soname_off
-  d = add d 16
-  w64 d 4
-  w64 add d 8 OFF_HASH
-  d = add d 16
-  w64 d 5
-  w64 add d 8 OFF_DYNSTR
-  d = add d 16
-  w64 d 6
-  w64 add d 8 OFF_DYNSYM
-  d = add d 16
-  w64 d 10
-  w64 add d 8 get str_cur 0
-  d = add d 16
-  w64 d 11
-  w64 add d 8 24
-  d = add d 16
-  w64 d 0
-  w64 add d 8 0
-
-  note 7. Write ELF64 Header (64 bytes)
-  w8 0 127
-  w8 1 69
-  w8 2 76
-  w8 3 70
-  w8 4 2
-  w8 5 1
-  w8 6 1
-  w16 16 3
-  w16 18 183
-  w32 20 1
-  w64 24 0
-  w64 32 64
-  w64 40 0
-  w32 48 0
-  w16 52 64
-  w16 54 56
-  w16 56 3
-  w16 58 0
-  w16 60 0
-  w16 62 0
-
-  note 8. Write 3 Program Headers (56 bytes each at offset 64)
-  note PHDR 0: PT_LOAD (RX) 0x00000..0x10000
-  p = ulong 64
-  w32 p 1
-  w32 add p 4 5
-  w64 add p 8 0
-  w64 add p 16 0
-  w64 add p 24 0
-  w64 add p 32 65536
-  w64 add p 40 65536
-  w64 add p 48 65536
-
-  note PHDR 1: PT_LOAD (RW) 0x10000..0x20000
-  p = add p 56
-  w32 p 1
-  w32 add p 4 6
-  w64 add p 8 65536
-  w64 add p 16 65536
-  w64 add p 24 65536
-  w64 add p 32 65536
-  w64 add p 40 65536
-  w64 add p 48 65536
-
-  note PHDR 2: PT_DYNAMIC at OFF_DYN (112 bytes)
-  p = add p 56
-  w32 p 2
-  w32 add p 4 6
-  w64 add p 8 OFF_DYN
-  w64 add p 16 OFF_DYN
-  w64 add p 24 OFF_DYN
-  w64 add p 32 112
-  w64 add p 40 112
-  w64 add p 48 8
+  reg_sym n_01  get fn_addr 1  32
+  reg_sym n_02  get fn_addr 55 160
+  reg_sym n_03  get fn_addr 57 160
+  reg_sym n_04  get fn_addr 2  24
+  reg_sym n_05  get fn_addr 4  24
+  reg_sym n_06  get fn_addr 7  32
+  reg_sym n_07  get fn_addr 8  64
+  reg_sym n_08  get fn_addr 9  48
+  reg_sym n_09  get fn_addr 9  48
+  reg_sym n_10  get fn_addr 10 64
+  reg_sym n_11  get fn_addr 10 64
+  reg_sym n_12  get fn_addr 12 600
+  reg_sym n_13  get fn_addr 13 32
+  reg_sym n_14  get fn_addr 0  8
+  reg_sym n_15  get fn_addr 0  8
+  reg_sym n_16  get fn_addr 15 40
+  reg_sym n_17  get fn_addr 0  8
+  reg_sym n_18  get fn_addr 0  8
+  reg_sym n_19  get fn_addr 0  8
+  reg_sym n_20  get fn_addr 0  8
+  reg_sym n_21  get fn_addr 13 32
+  reg_sym n_22  get fn_addr 13 32
+  reg_sym n_23  get fn_addr 13 32
+  reg_sym n_24  get fn_addr 13 32
+  reg_sym n_25  get fn_addr 0  8
+  reg_sym n_26  get fn_addr 0  8
+  reg_sym n_27  get fn_addr 0  8
+  reg_sym n_28  get fn_addr 13 32
+  reg_sym n_29  get fn_addr 0  8
+  reg_sym n_30  get fn_addr 0  8
+  reg_sym n_31  get fn_addr 13 32
+  reg_sym n_32  get fn_addr 13 32
+  reg_sym n_33  get fn_addr 7  32
+  reg_sym n_34  get fn_addr 14 24
+  reg_sym n_35  get fn_addr 6  24
+  reg_sym n_36  get fn_addr 0  8
+  reg_sym n_37  get fn_addr 19 40
+  reg_sym n_38  get fn_addr 26 48
+  reg_sym n_39  get fn_addr 21 128
+  reg_sym n_40  get fn_addr 21 128
+  reg_sym n_41  get fn_addr 21 128
+  reg_sym n_42  get fn_addr 21 128
+  reg_sym n_43  get fn_addr 21 128
+  reg_sym n_44  get fn_addr 21 128
+  reg_sym n_45  get fn_addr 22 64
+  reg_sym n_46  get fn_addr 22 64
+  reg_sym n_47  get fn_addr 22 64
+  reg_sym n_48  get fn_addr 22 64
+  reg_sym n_49  get fn_addr 11 80
+  reg_sym n_50  get fn_addr 11 80
+  reg_sym n_51  get fn_addr 30 16
+  reg_sym n_52  get fn_addr 30 16
+  reg_sym n_53  get fn_addr 23 80
+  reg_sym n_54  get fn_addr 23 80
+  reg_sym n_55  get fn_addr 23 80
+  reg_sym n_56  get fn_addr 23 80
+  reg_sym n_57  get fn_addr 23 80
+  reg_sym n_58  get fn_addr 23 80
+  reg_sym n_59  get fn_addr 23 80
+  reg_sym n_60  get fn_addr 23 80
+  reg_sym n_61  get fn_addr 23 80
+  reg_sym n_62  get fn_addr 23 80
+  reg_sym n_63  get fn_addr 23 80
+  reg_sym n_64  get fn_addr 23 80
+  reg_sym n_65  get fn_addr 23 80
+  reg_sym n_66  get fn_addr 23 80
+  reg_sym n_67  get fn_addr 24 80
+  reg_sym n_68  get fn_addr 24 80
+  reg_sym n_69  get fn_addr 24 80
+  reg_sym n_70  get fn_addr 25 80
+  reg_sym n_71  get fn_addr 25 80
+  reg_sym n_72  get fn_addr 25 80
+  reg_sym n_73  get fn_addr 13 32
+  reg_sym n_74  get fn_addr 13 32
+  reg_sym n_75  get fn_addr 13 32
+  reg_sym n_76  get fn_addr 0  8
+  reg_sym n_77  get fn_addr 0  8
+  reg_sym n_78  get fn_addr 26 48
+  reg_sym n_79  get fn_addr 0  8
+  reg_sym n_80  get fn_addr 0  8
+  reg_sym n_81  get fn_addr 48 40
+  reg_sym n_82  get fn_addr 49 32
+  reg_sym n_83  get fn_addr 49 32
+  reg_sym n_84  get fn_addr 50 48
+  reg_sym n_85  get fn_addr 43 48
+  reg_sym n_86  get fn_addr 0  8
+  reg_sym n_87  get fn_addr 0  8
+  reg_sym n_88  get fn_addr 44 32
+  reg_sym n_89  get fn_addr 44 32
+  reg_sym n_90  get fn_addr 26 48
+  reg_sym n_91  get fn_addr 0  8
+  reg_sym n_92  get fn_addr 45 48
+  reg_sym n_93  get fn_addr 16 24
+  reg_sym n_94  get fn_addr 16 24
+  reg_sym n_95  get fn_addr 31 160
+  reg_sym n_96  get fn_addr 32 64
+  reg_sym n_97  get fn_addr 0  8
+  reg_sym n_98  get fn_addr 0  8
+  reg_sym n_99  get fn_addr 34 80
+  reg_sym n_100 get fn_addr 35 64
+  reg_sym n_101 get fn_addr 34 80
+  reg_sym n_102 get fn_addr 27 48
+  reg_sym n_103 get fn_addr 27 48
+  reg_sym n_104 get fn_addr 27 48
+  reg_sym n_105 get fn_addr 0  8
+  reg_sym n_106 get fn_addr 28 48
+  reg_sym n_107 get fn_addr 29 64
+  reg_sym n_108 get fn_addr 29 64
+  reg_sym n_109 get fn_addr 27 48
+  reg_sym n_110 get fn_addr 0  8
+  reg_sym n_111 get fn_addr 28 48
+  reg_sym n_112 get fn_addr 30 16
+  reg_sym n_113 get fn_addr 29 64
+  reg_sym n_114 get fn_addr 30 16
+  reg_sym n_115 get fn_addr 31 160
+  reg_sym n_116 get fn_addr 32 64
+  reg_sym n_117 get fn_addr 0  8
+  reg_sym n_118 get fn_addr 46 80
+  reg_sym n_119 get fn_addr 0  8
+  reg_sym n_120 get fn_addr 5  24
+  reg_sym n_121 get fn_addr 5  24
+  reg_sym n_122 get fn_addr 5  24
+  reg_sym n_123 get fn_addr 4  24
+  reg_sym n_124 get fn_addr 52 240
+  reg_sym n_125 get fn_addr 0  8
+  reg_sym n_126 get fn_addr 53 16
+  reg_sym n_127 get fn_addr 30 16
+  reg_sym n_128 get fn_addr 30 16
+  reg_sym n_129 get fn_addr 51 32
+  reg_sym n_130 get fn_addr 0  8
+  reg_sym n_131 get fn_addr 0  8
+  reg_sym n_132 get fn_addr 54 80
+  reg_sym n_133 get fn_addr 0  8
+  reg_sym n_134 get fn_addr 20 32
+  reg_sym n_135 get fn_addr 18 32
+  reg_sym n_136 get fn_addr 13 32
+  reg_sym n_137 get fn_addr 0  8
+  reg_sym n_138 get fn_addr 0  8
+  reg_sym n_139 get fn_addr 0  8
+  reg_sym n_140 get fn_addr 0  8
+  reg_sym n_141 get fn_addr 70 180
+  reg_sym n_142 get fn_addr 61 32
+  reg_sym n_143 get fn_addr 61 32
 end
 
 fn main to int
-  build_elf
+  put img OFF_DYNSTR uchar 0
+  put str_cur 0 1
+  soname_off = add_dstr s_soname
+  emit_all_code
+  register_driver_syms
+  finalize_et_dyn soname_off false
+
   fd = int fopen p_out 0 len p_out 577 493
   if lt fd 0
     ostr m_fail

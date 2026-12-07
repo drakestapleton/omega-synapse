@@ -23,23 +23,40 @@ echo "=== [2/6] Compile Pure-OM-2 Synapse Toolchain (M1..M5) ==="
 OS="$(uname -s)"
 if [ "$OS" = "Darwin" ]; then
   OMC="${OMC:-$HOME/.local/bin/omc}"
-  for b in synapsec synapse_capsule synapse_m1_accordion synapse_megac synapse_slab_pack synapse_libcuda synapse_libcudart; do
+  for b in synapsec synapse_capsule synapse_m1_accordion synapse_megac synapse_slab_pack; do
     printf "target a64macos\n" | cat - "src/${b}.om" | "$OMC" > "build/${b}"
     chmod +x "build/${b}"
     codesign -s - -f "build/${b}" >/dev/null 2>&1
   done
-  echo "  PASS: built macOS native Mach-O binaries (synapsec, synapse_capsule, synapse_m1_accordion, synapse_megac, synapse_slab_pack, synapse_libcuda, synapse_libcudart)"
+  printf "target a64macos\n" | cat - src/synapse_zstd.om src/synapse_zstd_cli.om | "$OMC" > build/synapse_zstd_cli
+  chmod +x build/synapse_zstd_cli && codesign -s - -f build/synapse_zstd_cli >/dev/null 2>&1
+  for b in synapse_libcuda synapse_libcudart synapse_libcublas synapse_libcublaslt; do
+    printf "target a64macos\n" | cat - src/synapse_cuda_core_a64.om "src/${b}.om" | "$OMC" > "build/${b}"
+    chmod +x "build/${b}" && codesign -s - -f "build/${b}" >/dev/null 2>&1
+  done
+  echo "  PASS: built macOS native Mach-O binaries (synapsec, synapse_capsule, synapse_m1_accordion, synapse_megac, synapse_slab_pack, synapse_zstd_cli, synapse_libcuda, synapse_libcudart, synapse_libcublas, synapse_libcublaslt)"
 else
   OMC="${OMC:-$HOME/canon/omega-mv/seed/out/omc}"
   if [ ! -x "$OMC" ]; then
     OMC="$HOME/workspace/omega-mv/seed/out/omc"
   fi
-  for b in synapsec synapse_capsule synapse_m1_accordion synapse_megac synapse_slab_pack synapse_libcuda synapse_libcudart synapse_live synapse_serve synapse_gateway; do
+  for b in synapsec synapse_capsule synapse_m1_accordion synapse_megac synapse_slab_pack synapse_live synapse_serve synapse_gateway; do
     "$OMC" < "src/${b}.om" > "build/${b}.tmp"
     chmod +x "build/${b}.tmp"
     mv -f "build/${b}.tmp" "build/${b}"
   done
-  echo "  PASS: built Linux aarch64 static ELFs: synapsec=$(wc -c < build/synapsec | tr -d ' ')B megac=$(wc -c < build/synapse_megac | tr -d ' ')B slab=$(wc -c < build/synapse_slab_pack | tr -d ' ')B gateway=$(wc -c < build/synapse_gateway | tr -d ' ')B"
+  cat src/synapse_zstd.om src/synapse_zstd_cli.om | "$OMC" > build/synapse_zstd_cli.tmp
+  chmod +x build/synapse_zstd_cli.tmp && mv -f build/synapse_zstd_cli.tmp build/synapse_zstd_cli
+  for b in synapse_libcuda synapse_libcudart synapse_libcublas synapse_libcublaslt; do
+    cat src/synapse_cuda_core_a64.om "src/${b}.om" | "$OMC" > "build/${b}.tmp"
+    chmod +x "build/${b}.tmp" && mv -f "build/${b}.tmp" "build/${b}"
+  done
+  { cat src/synapse_vram_alloc.om; tail -n +2 src/synapse_zstd.om; tail -n +2 src/synapse_cubin.om; tail -n +2 src/synapse_qmd.om; cat src/synapse_gemm_sm121.om; cat src/synapse_cudahost.om; } | "$OMC" > build/synapse_cudahost.tmp
+  chmod +x build/synapse_cudahost.tmp && mv -f build/synapse_cudahost.tmp build/synapse_cudahost
+  { cat src/synapse_vram_alloc.om; tail -n +2 src/synapse_zstd.om; tail -n +2 src/synapse_cubin.om; tail -n +2 src/synapse_qmd.om; cat src/synapse_cudahost_test.om; } | "$OMC" > build/synapse_cudahost_test.tmp
+  chmod +x build/synapse_cudahost_test.tmp && mv -f build/synapse_cudahost_test.tmp build/synapse_cudahost_test
+  ./build/synapse_cudahost_test
+  echo "  PASS: built Linux aarch64 static ELFs: synapsec=$(wc -c < build/synapsec | tr -d ' ')B cudahost=$(wc -c < build/synapse_cudahost | tr -d ' ')B zstd_cli=$(wc -c < build/synapse_zstd_cli | tr -d ' ')B gateway=$(wc -c < build/synapse_gateway | tr -d ' ')B"
 fi
 
 echo "=== [3/6] Run synapsec + OMSC01 Capsule + M1..M4 Suites ==="
@@ -50,6 +67,8 @@ echo "=== [3/6] Run synapsec + OMSC01 Capsule + M1..M4 Suites ==="
 ./build/synapse_slab_pack
 ./build/synapse_libcuda
 ./build/synapse_libcudart
+./build/synapse_libcublas
+./build/synapse_libcublaslt
 
 echo "=== [4/6] Bit-Exact Parity Check ==="
 if [ -f ../omega-crystal-1p/build/gtrain4sp_live.sass.bin ]; then
