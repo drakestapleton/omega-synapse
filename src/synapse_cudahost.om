@@ -199,6 +199,20 @@ fn ch_init_mock to int
   ret 0
 end
 
+fn ch_set_arena va_base ulong cap ulong foff ulong to void
+  coh_hi = ulong 0x1780000000
+  va_end = add va_base cap
+  if and lt va_base coh_hi gt va_end add coh_hi 67108864
+    put ch_st 3 coh_hi
+    put ch_st 4 sub va_end coh_hi
+    put ch_st 5 add foff sub coh_hi va_base
+  else
+    put ch_st 3 add va_base SZ_HELIX_RESV
+    put ch_st 4 sub cap SZ_HELIX_RESV
+    put ch_st 5 add foff SZ_HELIX_RESV
+  end
+end
+
 fn ch_init_vfio to int
   kfd = int fopen p_kshm 0 len p_kshm 2 0
   if lt kfd 0
@@ -224,22 +238,17 @@ fn ch_init_vfio to int
   if or eq shm_ok 0 or eq va_base 0 le cap SZ_HELIX_RESV
     ret 25
   end
-  syn_va = add va_base SZ_HELIX_RESV
-  syn_cap = sub cap SZ_HELIX_RESV
-  syn_foff = add foff SZ_HELIX_RESV
+  ch_set_arena va_base cap foff
   vfd = int fopen p_vram 0 len p_vram 2 0
   if lt vfd 0
     ret 26
   end
-  vh = mapnew vfd syn_foff syn_cap 3 1
+  vh = mapnew vfd get ch_st 5 get ch_st 4 3 1
   vc = fclose vfd
   if le vh 0
     ret 27
   end
   put ch_st 2 bitcast ulong vh
-  put ch_st 3 syn_va
-  put ch_st 4 syn_cap
-  put ch_st 5 syn_foff
   put ch_st 6 0
   ret 0
 end
@@ -781,13 +790,16 @@ fn main to int
     ret rc
   end
 
-  ok = va_init get ch_st 3 get ch_st 4
-  work_va = va_alloc 4194304
-  scr_va = va_alloc 4194304
-  g_va = va_alloc 4194304
-  if or eq work_va 0 or eq scr_va 0 eq g_va 0
+  uc_resv = ulong 16777216
+  if lt get ch_st 4 mul uc_resv 2
     ret 30
   end
+  alloc_cap = sub get ch_st 4 uc_resv
+  uc_base = add get ch_st 3 alloc_cap
+  ok = va_init get ch_st 3 alloc_cap
+  work_va = uc_base
+  scr_va = add uc_base 4194304
+  g_va = add uc_base 8388608
   put ch_st 7 work_va
   put ch_st 8 scr_va
   put ch_st 9 g_va

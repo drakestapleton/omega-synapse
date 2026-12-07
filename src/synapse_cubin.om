@@ -64,6 +64,14 @@ note   7=cur_fid, 8=vram_va_base, 9=vram_h, 10=cb3_va, 11=cb3_sz, 12=cb4_va, 13=
 note   14=sym_link, 15=shnum
 global cb_cur_sym    ulong 16
 
+text s_pfx_text    ".text."
+text s_pfx_shared  ".nv.shared."
+text s_pfx_cb0     ".nv.constant0."
+text s_pfx_cb2     ".nv.constant2"
+text s_pfx_cb3     ".nv.constant3"
+text s_pfx_cb4     ".nv.constant4"
+text s_pfx_global  ".nv.global"
+
 note Unaligned little-endian readers on zs_out
 fn cb_u16 off ulong to ulong
   b0 = ulong get zs_out off
@@ -92,14 +100,6 @@ fn cb_fnv_slice s view uchar * to ulong
   end
   ret h
 end
-
-text s_pfx_text    ".text."
-text s_pfx_shared  ".nv.shared."
-text s_pfx_cb0     ".nv.constant0."
-text s_pfx_cb2     ".nv.constant2"
-text s_pfx_cb3     ".nv.constant3"
-text s_pfx_cb4     ".nv.constant4"
-text s_pfx_global  ".nv.global"
 
 fn cb_match_lit off ulong lit view uchar * exact_end bool to bool
   lim = get cb_cur_sym 6

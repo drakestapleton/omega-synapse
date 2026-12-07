@@ -1,0 +1,88 @@
+{
+  "schema": "omega-synapse-cuda-vfio-receipt-v1",
+  "date_utc": "2026-12-07T23:01:02Z",
+  "hardware": "NVIDIA GB10 Grace Blackwell (SM 12.1, 48 SMs, PCI 000f:01:00.0)",
+  "driver_path": "Pure Seeded OM-2 Userspace VFIO (vfio-pci + ARM SMMUv3 IOMMU group 20, zero nvidia.ko)",
+  "scope": "MICROKERNEL_SASS_PASS",
+  "workload_kind": "unmodified_cuda_driver_cubin",
+  "elements": 65536,
+  "payload_bytes": 524288,
+  "cubin_bytes": 5872,
+  "nvidia_mods": 0,
+  "xid_delta": 0,
+  "dmesg_base": 1615,
+  "dmesg_after": 1615,
+  "vfio_holder_pid": 220085,
+  "coherent_va_base": "0x0000001780000000",
+  "coherent_cap_mib": 2152,
+  "zero_c_in_first_party_src": true,
+  "zero_gcc_in_first_party_src": true,
+  "pure_om2_libraries": {
+    "libcuda.so.1": {
+      "source": "src/synapse_cuda_core_a64.om + src/synapse_libcuda.om",
+      "bytes": 131072,
+      "exported_symbols": 143,
+      "omega_inspector_strict": "CLEAN"
+    },
+    "libcudart.so.13": {
+      "source": "src/synapse_cuda_core_a64.om + src/synapse_libcudart.om",
+      "bytes": 131072,
+      "exported_symbols": 112,
+      "omega_inspector_strict": "CLEAN"
+    },
+    "libcublas.so.13": {
+      "source": "src/synapse_cuda_core_a64.om + src/synapse_libcublas.om",
+      "bytes": 131072,
+      "exported_symbols": 57,
+      "omega_inspector_strict": "CLEAN"
+    },
+    "libcublasLt.so.13": {
+      "source": "src/synapse_cuda_core_a64.om + src/synapse_libcublaslt.om",
+      "bytes": 131072,
+      "exported_symbols": 19,
+      "omega_inspector_strict": "CLEAN"
+    },
+    "synapse_cudahost": {
+      "source": "src/synapse_vram_alloc.om + src/synapse_zstd.om + src/synapse_cubin.om + src/synapse_qmd.om + src/synapse_gemm_sm121.om + src/synapse_cudahost.om",
+      "omega_inspector_strict": "CLEAN"
+    }
+  },
+  "live_verified_workload": {
+    "name": "affine_transform_sm121",
+    "compiler": "nvcc 13.0 -cubin -arch=sm_121 (unmodified CUDA Driver API host binary linked against standard CUDA stubs, run with LD_LIBRARY_PATH=build/)",
+    "grid": [256, 1, 1],
+    "block": [256, 1, 1],
+    "checked_elements": 65536,
+    "mismatches": 0,
+    "verdict": "BIT_EXACT_PASS",
+    "rc": 0
+  },
+  "negative_controls": [
+    {
+      "name": "NEG_CTRL_BAD_CUBIN",
+      "check": "cuModuleLoadData with 256 bytes of 0xAA garbage",
+      "expected": "non-zero CUDA_ERROR_INVALID_IMAGE",
+      "observed_rc": 209,
+      "verdict": "REFUTED_PASS"
+    },
+    {
+      "name": "NEG_CTRL_BAD_FUNC",
+      "check": "cuModuleGetFunction for nonexistent_kernel_xyz",
+      "expected": "non-zero CUDA_ERROR_NOT_FOUND",
+      "observed_rc": 500,
+      "verdict": "REFUTED_PASS"
+    },
+    {
+      "name": "NEG_CTRL_MOCK_NO_GPU",
+      "check": "Same unmodified Driver API binary run against synapse_cudahost --mock (no GPU execution)",
+      "expected": "non-zero mismatches proving non-vacuous check",
+      "observed_mismatches": 65536,
+      "verdict": "REFUTED_PASS"
+    }
+  ],
+  "honest_boundaries": {
+    "cuda_runtime_fatbin_launch": "FAIL (rc=12; __cudaRegisterFatBinary Zstd fatbin wrapper launch not yet wired end-to-end)",
+    "cublas_sgemm_256": "FAIL (rc=50; embedded synapse_gemm_sm121 launch requires QMD/param alignment fix)",
+    "multi_kernel_shared_mem_sgemm": "FAIL (rc=124; static __shared__ memory QMD word36 tuning still required)"
+  }
+}

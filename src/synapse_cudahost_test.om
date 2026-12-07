@@ -20,6 +20,14 @@ text m_tdone "\nSYNAPSE_CUDAHOST_CORE_TESTS: PASS\n"
 text m_tfail "SYNAPSE_CUDAHOST_CORE_TESTS: FAIL rc="
 text m_tnl   "\n"
 
+text ts_shstr ".shstrtab"
+text ts_sym   ".symtab"
+text ts_txt   ".text.vec_add_sm121"
+text ts_shr   ".nv.shared.vec_add_sm121"
+text ts_cb0   ".nv.constant0.vec_add_sm121"
+text ts_inf0  ".nv.info"
+text ts_inf1  ".nv.info.vec_add_sm121"
+
 fn t_put c uchar to void
   n = get t_olen 0
   if lt n 508
@@ -109,14 +117,6 @@ fn te_putstr off ulong s view uchar * to ulong
   put t_elf add off n uchar 0
   ret add add off n 1
 end
-
-text ts_shstr ".shstrtab"
-text ts_sym   ".symtab"
-text ts_txt   ".text.vec_add_sm121"
-text ts_shr   ".nv.shared.vec_add_sm121"
-text ts_cb0   ".nv.constant0.vec_add_sm121"
-text ts_inf0  ".nv.info"
-text ts_inf1  ".nv.info.vec_add_sm121"
 
 fn build_synthetic_cubin to ulong
   for z ulong 4096
