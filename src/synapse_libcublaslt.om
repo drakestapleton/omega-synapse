@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note src/synapse_libcublaslt.om -- Pure Seeded OM-2 libcublasLt.so.13 Emitter (GNU DT_VERDEF)
 note Cleanly reports returnAlgoCount=0 in cublasLtMatmulAlgoGetHeuristic so ATen routes to cublasGemmEx.
 

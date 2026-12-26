@@ -1,5 +1,5 @@
 om2
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note src/synapse_zstd.om -- Pure Seeded OM-2 RFC 8878 Zstandard Frame Decompressor
 note Zero C, zero libzstd, zero libc. Decodes CUDA 13.0 compressed fatbins (flags=0x40,
 note magic 0xFD2FB528): Raw/RLE/Compressed blocks, Huff0 1-stream & 4-stream literals

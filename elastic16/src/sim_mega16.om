@@ -1,5 +1,5 @@
 om2
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note M2 Pre-Silicon 48-SM Functional Warp Simulator for k_mega16_shell.sass
 
 const SIM_PVA  ulong 68875911168

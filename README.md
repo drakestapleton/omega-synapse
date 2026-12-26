@@ -33,4 +33,4 @@ sh gate.sh
 
 ## License
 
-Licensed under **Apache-2.0 WITH LLVM-exception** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).
+Licensed under the **MIT License** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).

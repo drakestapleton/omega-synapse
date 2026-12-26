@@ -1,5 +1,5 @@
 om2
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note Pure Seeded-OM-2 Empirical Trit & Byte Entropy Probe on Ternary-Bonsai-2.5-27B + .syn Bit-Packing Floor
 
 global buf    uchar 32768

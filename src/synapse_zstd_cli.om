@@ -1,4 +1,4 @@
-note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+note SPDX-License-Identifier: MIT
 note src/synapse_zstd_cli.om -- Pure-Omega CLI & Gate for synapse_zstd.om
 
 global zc_path uchar 256

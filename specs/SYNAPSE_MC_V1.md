@@ -1,6 +1,6 @@
 # Omega Synapse Machine-Code Sub-Language Specification (`SYNAPSE-MC v0.1`)
 
-**SPDX-License-Identifier:** `Apache-2.0 WITH LLVM-exception`
+**SPDX-License-Identifier:** `MIT`
 
 ## 1. Purpose: Zero Assembly, 100% Tensor Core
 

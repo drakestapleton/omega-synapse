@@ -1,6 +1,6 @@
 # Elastic 16-Row SM121 Megakernel ABI (`SYNAPSE-ACCORDION v1.0`)
 
-**SPDX-License-Identifier:** `Apache-2.0 WITH LLVM-exception`
+**SPDX-License-Identifier:** `MIT`
 
 ## 1. 320-Byte Lock-Free Mailbox (5 Cache Lines in VFIO SHM)
 
